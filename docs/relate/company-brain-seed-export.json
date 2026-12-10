@@ -1,0 +1,793 @@
+{
+  "nodes": [
+    {
+      "id": "BCCL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "BCCL",
+        "id": "BCCL",
+        "name": "BCCL"
+      }
+    },
+    {
+      "id": "CCL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "CCL",
+        "id": "CCL",
+        "name": "CCL"
+      }
+    },
+    {
+      "id": "ECL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "ECL",
+        "id": "ECL",
+        "name": "ECL"
+      }
+    },
+    {
+      "id": "MCL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "MCL",
+        "id": "MCL",
+        "name": "MCL"
+      }
+    },
+    {
+      "id": "NCL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "NCL",
+        "id": "NCL",
+        "name": "NCL"
+      }
+    },
+    {
+      "id": "NEC",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "NEC",
+        "id": "NEC",
+        "name": "NEC"
+      }
+    },
+    {
+      "id": "SECL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "SECL",
+        "id": "SECL",
+        "name": "SECL"
+      }
+    },
+    {
+      "id": "WCL",
+      "labels": [
+        "Subsidiary"
+      ],
+      "properties": {
+        "code": "WCL",
+        "id": "WCL",
+        "name": "WCL"
+      }
+    },
+    {
+      "id": "chat-441",
+      "labels": [
+        "Chat"
+      ],
+      "properties": {
+        "channel": "parliamentary-desk",
+        "excerpt": "Vikram asked Meera whether the ECL offtake note can cite the Jharia status only as context, not as the figure.",
+        "id": "chat-441",
+        "name": "ECL offtake thread"
+      }
+    },
+    {
+      "id": "dec-ecl-brief",
+      "labels": [
+        "Decision"
+      ],
+      "properties": {
+        "decidedOn": "2026-04-15",
+        "id": "dec-ecl-brief",
+        "name": "Answer ECL offtake variance from validated PQ log only",
+        "summary": "House answers on ECL offtake must cite the PQ log fact, not draft annexure figures.",
+        "title": "Answer ECL offtake variance from validated PQ log only"
+      }
+    },
+    {
+      "id": "dec-gevra",
+      "labels": [
+        "Decision"
+      ],
+      "properties": {
+        "decidedOn": "2026-07-18",
+        "id": "dec-gevra",
+        "name": "Hold the Gevra dispatch brief until the annexure is validated",
+        "summary": "The production brief waits on the Q1 annexure passing validation.",
+        "title": "Hold the Gevra dispatch brief until the annexure is validated"
+      }
+    },
+    {
+      "id": "dec-hil",
+      "labels": [
+        "Decision"
+      ],
+      "properties": {
+        "decidedOn": "2026-03-12",
+        "id": "dec-hil",
+        "name": "Adopt human-in-loop validation before publication",
+        "summary": "No extracted figure is published until a reviewer confirms it against the source page.",
+        "title": "Adopt human-in-loop validation before publication"
+      }
+    },
+    {
+      "id": "dec-jharia",
+      "labels": [
+        "Decision"
+      ],
+      "properties": {
+        "decidedOn": "2026-06-02",
+        "id": "dec-jharia",
+        "name": "Prioritise Jharia subsidence questions in the House cycle",
+        "summary": "Jharia fire and subsidence questions jump the parliamentary queue.",
+        "title": "Prioritise Jharia subsidence questions in the House cycle"
+      }
+    },
+    {
+      "id": "doc-jharia-note",
+      "labels": [
+        "Document"
+      ],
+      "properties": {
+        "id": "doc-jharia-note",
+        "kind": "note",
+        "name": "Jharia Status Note"
+      }
+    },
+    {
+      "id": "doc-pq-log",
+      "labels": [
+        "Document"
+      ],
+      "properties": {
+        "id": "doc-pq-log",
+        "kind": "log",
+        "name": "Parliamentary Question Log"
+      }
+    },
+    {
+      "id": "doc-q1-annexure",
+      "labels": [
+        "Document"
+      ],
+      "properties": {
+        "id": "doc-q1-annexure",
+        "kind": "annexure",
+        "name": "Q1 Production Annexure"
+      }
+    },
+    {
+      "id": "doc-validation-sop",
+      "labels": [
+        "Document"
+      ],
+      "properties": {
+        "id": "doc-validation-sop",
+        "kind": "procedure",
+        "name": "Validation SOP 2026"
+      }
+    },
+    {
+      "id": "fact-ecl-offtake",
+      "labels": [
+        "Fact"
+      ],
+      "properties": {
+        "confidence": 0.88,
+        "extractedAt": "2026-04-02T11:30:00Z",
+        "id": "fact-ecl-offtake",
+        "name": "ECL offtake trailed plan by 6% in Q1",
+        "pageRef": 4,
+        "statement": "ECL offtake trailed plan by 6% in Q1 due to rake allocation."
+      }
+    },
+    {
+      "id": "fact-jharia-active",
+      "labels": [
+        "Fact"
+      ],
+      "properties": {
+        "confidence": 0.91,
+        "extractedAt": "2026-05-10T09:00:00Z",
+        "id": "fact-jharia-active",
+        "name": "Active fire pockets remain within the Jharia lease boundary",
+        "pageRef": 2,
+        "statement": "Active fire pockets remain within the Jharia lease boundary on the latest survey."
+      }
+    },
+    {
+      "id": "issue-ecl-offtake",
+      "labels": [
+        "Issue"
+      ],
+      "properties": {
+        "id": "issue-ecl-offtake",
+        "name": "ECL offtake variance",
+        "status": "open",
+        "title": "ECL offtake variance in the House briefing"
+      }
+    },
+    {
+      "id": "mine-gevra",
+      "labels": [
+        "Mine"
+      ],
+      "properties": {
+        "alias": "Gevra OC Mine",
+        "id": "mine-gevra",
+        "name": "Gevra"
+      }
+    },
+    {
+      "id": "mine-jharia",
+      "labels": [
+        "Mine"
+      ],
+      "properties": {
+        "id": "mine-jharia",
+        "name": "Jharia"
+      }
+    },
+    {
+      "id": "mine-kusmunda",
+      "labels": [
+        "Mine"
+      ],
+      "properties": {
+        "id": "mine-kusmunda",
+        "name": "Kusmunda"
+      }
+    },
+    {
+      "id": "org-bhumi",
+      "labels": [
+        "Organization"
+      ],
+      "properties": {
+        "id": "org-bhumi",
+        "kind": "synthetic ministry desk",
+        "name": "Bharat Hub for Unified Mining Intelligence"
+      }
+    },
+    {
+      "id": "person-ananya",
+      "labels": [
+        "Person"
+      ],
+      "properties": {
+        "id": "person-ananya",
+        "name": "Ananya Rao",
+        "role": "Joint Secretary, Policy"
+      }
+    },
+    {
+      "id": "person-leela",
+      "labels": [
+        "Person"
+      ],
+      "properties": {
+        "id": "person-leela",
+        "name": "Leela Nair",
+        "role": "Director, Safety & Environment"
+      }
+    },
+    {
+      "id": "person-meera",
+      "labels": [
+        "Person"
+      ],
+      "properties": {
+        "id": "person-meera",
+        "name": "Meera Iyer",
+        "role": "CMPDI domain lead"
+      }
+    },
+    {
+      "id": "person-rohan",
+      "labels": [
+        "Person"
+      ],
+      "properties": {
+        "id": "person-rohan",
+        "name": "Rohan Deshmukh",
+        "role": "Director, Operations"
+      }
+    },
+    {
+      "id": "person-vikram",
+      "labels": [
+        "Person"
+      ],
+      "properties": {
+        "id": "person-vikram",
+        "name": "Vikram Sethi",
+        "role": "Director, Parliamentary Affairs"
+      }
+    },
+    {
+      "id": "proj-digitisation",
+      "labels": [
+        "Project"
+      ],
+      "properties": {
+        "id": "proj-digitisation",
+        "name": "Legacy Record Digitisation",
+        "status": "active"
+      }
+    },
+    {
+      "id": "proj-house",
+      "labels": [
+        "Project"
+      ],
+      "properties": {
+        "id": "proj-house",
+        "name": "House Question Turnaround",
+        "status": "active"
+      }
+    },
+    {
+      "id": "proj-jharia",
+      "labels": [
+        "Project"
+      ],
+      "properties": {
+        "id": "proj-jharia",
+        "name": "Jharia Fire Monitoring",
+        "status": "active"
+      }
+    },
+    {
+      "id": "proj-land-rehab",
+      "labels": [
+        "Project"
+      ],
+      "properties": {
+        "id": "proj-land-rehab",
+        "name": "Abandoned Mine Land Rehabilitation",
+        "status": "planning"
+      }
+    },
+    {
+      "id": "proj-production",
+      "labels": [
+        "Project"
+      ],
+      "properties": {
+        "id": "proj-production",
+        "name": "Subsidiary Production Brief",
+        "status": "active"
+      }
+    },
+    {
+      "id": "team-geology",
+      "labels": [
+        "Team"
+      ],
+      "properties": {
+        "id": "team-geology",
+        "mandate": "Geological notes, fires and subsidence",
+        "name": "CMPDI Geology"
+      }
+    },
+    {
+      "id": "team-ops",
+      "labels": [
+        "Team"
+      ],
+      "properties": {
+        "id": "team-ops",
+        "mandate": "Dispatch, offtake and mine output",
+        "name": "CIL Operations"
+      }
+    },
+    {
+      "id": "team-parliament",
+      "labels": [
+        "Team"
+      ],
+      "properties": {
+        "id": "team-parliament",
+        "mandate": "House questions and briefings",
+        "name": "Parliamentary Response"
+      }
+    },
+    {
+      "id": "team-policy",
+      "labels": [
+        "Team"
+      ],
+      "properties": {
+        "id": "team-policy",
+        "mandate": "National coal policy and subsidiary oversight",
+        "name": "Policy & Monitoring"
+      }
+    },
+    {
+      "id": "team-safety",
+      "labels": [
+        "Team"
+      ],
+      "properties": {
+        "id": "team-safety",
+        "mandate": "Clearances, safety and land",
+        "name": "Safety & Environment"
+      }
+    },
+    {
+      "id": "ticket-441",
+      "labels": [
+        "Ticket"
+      ],
+      "properties": {
+        "id": "ticket-441",
+        "name": "House question on ECL offtake",
+        "status": "open",
+        "title": "House question on ECL offtake"
+      }
+    },
+    {
+      "id": "ticket-448",
+      "labels": [
+        "Ticket"
+      ],
+      "properties": {
+        "id": "ticket-448",
+        "name": "Scan quality on the 1998 lease file",
+        "status": "open",
+        "title": "Scan quality on the 1998 lease file"
+      }
+    },
+    {
+      "id": "topic-offtake",
+      "labels": [
+        "Topic"
+      ],
+      "properties": {
+        "id": "topic-offtake",
+        "name": "Coal offtake"
+      }
+    },
+    {
+      "id": "topic-subsidence",
+      "labels": [
+        "Topic"
+      ],
+      "properties": {
+        "id": "topic-subsidence",
+        "name": "Mine subsidence"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "source": "chat-441",
+      "type": "MENTIONS",
+      "target": "person-vikram"
+    },
+    {
+      "source": "chat-441",
+      "type": "MENTIONS",
+      "target": "ticket-441"
+    },
+    {
+      "source": "dec-ecl-brief",
+      "type": "AFFECTS",
+      "target": "proj-house"
+    },
+    {
+      "source": "dec-ecl-brief",
+      "type": "BASED_ON",
+      "target": "doc-pq-log"
+    },
+    {
+      "source": "dec-ecl-brief",
+      "type": "DECIDED_BY",
+      "target": "person-vikram"
+    },
+    {
+      "source": "dec-gevra",
+      "type": "AFFECTS",
+      "target": "mine-gevra"
+    },
+    {
+      "source": "dec-gevra",
+      "type": "BASED_ON",
+      "target": "doc-q1-annexure"
+    },
+    {
+      "source": "dec-gevra",
+      "type": "DECIDED_BY",
+      "target": "person-rohan"
+    },
+    {
+      "source": "dec-hil",
+      "type": "AFFECTS",
+      "target": "proj-digitisation"
+    },
+    {
+      "source": "dec-hil",
+      "type": "BASED_ON",
+      "target": "doc-validation-sop"
+    },
+    {
+      "source": "dec-hil",
+      "type": "DECIDED_BY",
+      "target": "person-ananya"
+    },
+    {
+      "source": "dec-jharia",
+      "type": "AFFECTS",
+      "target": "proj-jharia"
+    },
+    {
+      "source": "dec-jharia",
+      "type": "BASED_ON",
+      "target": "doc-jharia-note"
+    },
+    {
+      "source": "dec-jharia",
+      "type": "DECIDED_BY",
+      "target": "person-vikram"
+    },
+    {
+      "source": "doc-jharia-note",
+      "type": "ABOUT",
+      "target": "mine-jharia"
+    },
+    {
+      "source": "doc-jharia-note",
+      "type": "MENTIONS",
+      "target": "topic-subsidence"
+    },
+    {
+      "source": "doc-pq-log",
+      "type": "ABOUT",
+      "target": "proj-house"
+    },
+    {
+      "source": "doc-pq-log",
+      "type": "MENTIONS",
+      "target": "topic-offtake"
+    },
+    {
+      "source": "doc-q1-annexure",
+      "type": "ABOUT",
+      "target": "proj-production"
+    },
+    {
+      "source": "doc-validation-sop",
+      "type": "ABOUT",
+      "target": "proj-digitisation"
+    },
+    {
+      "source": "fact-ecl-offtake",
+      "type": "EXTRACTED_FROM",
+      "target": "doc-pq-log"
+    },
+    {
+      "source": "fact-jharia-active",
+      "type": "EXTRACTED_FROM",
+      "target": "doc-jharia-note"
+    },
+    {
+      "source": "issue-ecl-offtake",
+      "type": "AFFECTS",
+      "target": "ECL"
+    },
+    {
+      "source": "issue-ecl-offtake",
+      "type": "AFFECTS",
+      "target": "proj-house"
+    },
+    {
+      "source": "mine-gevra",
+      "type": "BELONGS_TO",
+      "target": "SECL"
+    },
+    {
+      "source": "mine-jharia",
+      "type": "BELONGS_TO",
+      "target": "BCCL"
+    },
+    {
+      "source": "mine-kusmunda",
+      "type": "BELONGS_TO",
+      "target": "SECL"
+    },
+    {
+      "source": "org-bhumi",
+      "type": "HAS_SUBSIDIARY",
+      "target": "BCCL"
+    },
+    {
+      "source": "org-bhumi",
+      "type": "HAS_SUBSIDIARY",
+      "target": "ECL"
+    },
+    {
+      "source": "org-bhumi",
+      "type": "HAS_SUBSIDIARY",
+      "target": "SECL"
+    },
+    {
+      "source": "person-ananya",
+      "type": "AUTHORED",
+      "target": "doc-validation-sop"
+    },
+    {
+      "source": "person-ananya",
+      "type": "MEMBER_OF",
+      "target": "team-policy"
+    },
+    {
+      "source": "person-ananya",
+      "type": "OWNS",
+      "target": "proj-digitisation"
+    },
+    {
+      "source": "person-leela",
+      "type": "MEMBER_OF",
+      "target": "team-safety"
+    },
+    {
+      "source": "person-leela",
+      "type": "WORKED_ON",
+      "target": "proj-jharia"
+    },
+    {
+      "source": "person-meera",
+      "type": "AUTHORED",
+      "target": "doc-jharia-note"
+    },
+    {
+      "source": "person-meera",
+      "type": "KNOWS_ABOUT",
+      "target": "mine-jharia"
+    },
+    {
+      "source": "person-meera",
+      "type": "MEMBER_OF",
+      "target": "team-geology"
+    },
+    {
+      "source": "person-meera",
+      "type": "WORKED_ON",
+      "target": "proj-jharia"
+    },
+    {
+      "source": "person-rohan",
+      "type": "AUTHORED",
+      "target": "doc-q1-annexure"
+    },
+    {
+      "source": "person-rohan",
+      "type": "KNOWS_ABOUT",
+      "target": "mine-gevra"
+    },
+    {
+      "source": "person-rohan",
+      "type": "MEMBER_OF",
+      "target": "team-ops"
+    },
+    {
+      "source": "person-rohan",
+      "type": "OWNS",
+      "target": "proj-production"
+    },
+    {
+      "source": "person-vikram",
+      "type": "AUTHORED",
+      "target": "doc-pq-log"
+    },
+    {
+      "source": "person-vikram",
+      "type": "KNOWS_ABOUT",
+      "target": "ECL"
+    },
+    {
+      "source": "person-vikram",
+      "type": "MEMBER_OF",
+      "target": "team-parliament"
+    },
+    {
+      "source": "person-vikram",
+      "type": "OWNS",
+      "target": "proj-house"
+    },
+    {
+      "source": "person-vikram",
+      "type": "RESPONSIBLE_FOR",
+      "target": "proj-house"
+    },
+    {
+      "source": "proj-jharia",
+      "type": "DEPENDS_ON",
+      "target": "mine-jharia"
+    },
+    {
+      "source": "proj-land-rehab",
+      "type": "DEPENDS_ON",
+      "target": "mine-kusmunda"
+    },
+    {
+      "source": "proj-production",
+      "type": "DEPENDS_ON",
+      "target": "mine-gevra"
+    },
+    {
+      "source": "team-ops",
+      "type": "OWNS",
+      "target": "proj-production"
+    },
+    {
+      "source": "team-parliament",
+      "type": "OWNS",
+      "target": "proj-house"
+    },
+    {
+      "source": "team-policy",
+      "type": "OWNS",
+      "target": "proj-digitisation"
+    },
+    {
+      "source": "team-safety",
+      "type": "OWNS",
+      "target": "proj-jharia"
+    },
+    {
+      "source": "ticket-441",
+      "type": "ABOUT",
+      "target": "ECL"
+    },
+    {
+      "source": "ticket-441",
+      "type": "ABOUT",
+      "target": "proj-house"
+    },
+    {
+      "source": "ticket-441",
+      "type": "RAISED_BY",
+      "target": "person-vikram"
+    },
+    {
+      "source": "ticket-448",
+      "type": "ABOUT",
+      "target": "proj-digitisation"
+    },
+    {
+      "source": "ticket-448",
+      "type": "RAISED_BY",
+      "target": "person-meera"
+    }
+  ]
+}
