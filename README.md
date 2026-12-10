@@ -41,7 +41,7 @@ Mining departments run on institutional knowledge: who owns a project, why a dec
 | | |
 | --- | --- |
 | **Repository** | [github.com/SYLESH-1125/Relate_Neo4j-](https://github.com/SYLESH-1125/Relate_Neo4j-) |
-| **Graph engine** | Relate (`relate-db` 1.6.0), embedded in the API — persistent single-file store |
+| **Graph engine** | Relate (`relate-db` 1.6.0), embedded in the API — file-backed single-file store |
 | **Domain** | Coal ministry / CIL-style desk (synthetic, publishable dataset) |
 | **Built for** | Relate by Neo4j Hackathon |
 
@@ -72,10 +72,10 @@ BHUMI models the institution as a graph and answers by **traversing relationship
 
 1. **Ingest and govern** — PDFs, DOCX, spreadsheets and scans are parsed into PostgreSQL and object storage, then validated by a human reviewer.
 2. **Connect** — validated entities are published into the **Company Brain graph in Relate**: people, teams, projects, mines, subsidiaries, issues, decisions, documents, facts, topics, tickets, chats and memories.
-3. **Ask** — the agent classifies the question, selects a **named graph tool**, runs **parameterized Cypher** against Relate and composes an answer from the rows that came back.
+3. **Ask** — the agent classifies the question with deterministic rules, selects a **named graph tool**, runs **parameterized Cypher** against Relate and composes an answer from the rows that came back. No LLM is involved in a Company Brain answer.
 4. **Prove** — every answer ships with its **relationship path**, **sources** (document, fact, page, confidence) and **query text**.
 5. **Declare gaps** — if a decision or fact is missing, the agent says so rather than inventing evidence.
-6. **Remember** — new decisions and each Q&A are written back into Relate and persist across restarts.
+6. **Remember** — new decisions, facts and each Q&A are written back into Relate. They survive an API restart as long as the host keeps the store file (a Docker volume or a disk; see [Where the Relate data lives](#10-where-the-relate-data-lives)).
 
 ### Beyond the mandate
 
@@ -96,7 +96,7 @@ BHUMI models the institution as a graph and answers by **traversing relationship
 | 2 | Raw → governed | Scan, extract, normalize, validate, officer review (PostgreSQL + MinIO) |
 | 3 | **Unified knowledge** | **Relation graph in Relate** — the connective tissue between evidence, people and commitments |
 | 4 | People & access | Role-based access with JWT |
-| 5 | Request → plan | Agent classifies intent and selects a bounded graph tool |
+| 5 | Request → plan | Rule-based intent classification selects a bounded graph tool |
 | 6 | Plan → answer | Parameterized Cypher on Relate; coverage and gap notices |
 | 7 | Answer → audit | Path and sources in the UI; decisions recorded back into the graph |
 
@@ -111,9 +111,9 @@ A company brain has to answer *who owns this, which decision applies, which docu
 | What BHUMI needs | What Relate provides |
 | --- | --- |
 | A graph that ships *with* the application — nothing extra to host, secure or keep alive | **Embedded database**: `relate.connect(path)` inside the FastAPI process |
-| Decisions, facts and memory that survive restarts | **Persistent single-file store** (`.rl`) with write-ahead log and checkpoints |
+| Decisions, facts and memory that survive restarts | **File-backed single-file store** (`.rl`) with write-ahead log and checkpoints, committed per statement |
 | A natural model for people, projects, mines, issues, decisions, documents and facts | **Property graph with Cypher 25** |
-| Issue → project → person → decision → document → fact in one query | **Multi-hop `MATCH` / `OPTIONAL MATCH`, `shortestPath`, `UNION`, `COUNT {}` subqueries** |
+| Issue → project → person → decision → document → fact in one query | **Multi-hop `MATCH` / `OPTIONAL MATCH`, `shortestPath`, `UNION`, `COUNT {}` subqueries** — each one exercised by the test suite on Relate 1.6.0 |
 | Safe, bounded agent tools | **Parameterized queries** — missing parameters are rejected |
 | Fast entity lookups | **Indexes** on `id` for every label |
 | One consistent source of truth | **Single-writer store** — conflicting writers are refused, and BHUMI fails closed |
@@ -143,7 +143,7 @@ A company brain has to answer *who owns this, which decision applies, which docu
 ```python
 import relate
 
-conn = relate.connect("data/relate/bhumi_company_brain.rl")   # persistent single-file store
+conn = relate.connect("data/relate/bhumi_company_brain.rl")   # single-file store; each statement autocommits
 rows = conn.execute(
     "MATCH (p:Person)-[:OWNS|RESPONSIBLE_FOR]->(proj {id: $id}) RETURN p.name AS owner",
     {"id": "proj-house"},
@@ -156,7 +156,8 @@ conn.close()                                                    # checkpoint + r
 - **One owner thread.** Relate connections are thread-affine, so every statement runs on a dedicated worker thread that owns the connection; FastAPI's async handlers await it. This also serializes writes inside the process.
 - **One writer process.** A Relate store accepts one writing process, so the API runs a single worker. If the store cannot be opened, `/health` reports the graph as down and the Company Brain returns **503** — it never answers without the graph.
 - **Idempotent seed.** Every seed statement `MERGE`s on a stable `id`, so the API can re-apply it on every boot without duplicating anything or touching runtime data.
-- **Centrality without a procedure library.** Relate focuses on Cypher rather than bundled graph algorithms, so BHUMI reads the edge list from Relate and computes **PageRank** in Python, joined with each person's degree from `COUNT { (p)--() }`.
+- **Centrality without a procedure library.** Relate does not bundle graph-algorithm libraries, so BHUMI reads the edge list from Relate and computes **PageRank** in Python: the graph is treated as **undirected** (edge direction here is a modelling convention, not an endorsement), damping 0.85, iterated to a 1e-9 tolerance, with isolated people kept as dangling nodes. The UI labels it as such and shows the score next to each person's degree from `COUNT { (p)--() }`.
+- **Storage vs. host persistence.** `/health` separates `file_backed` (Relate writes to a file) from `deployment_persistence`, which is *declared* by `RELATE_DEPLOYMENT_PERSISTENCE` (`volume`, `ephemeral` or `unknown`) because the API cannot detect whether its host keeps the disk.
 
 **Health check**
 
@@ -169,11 +170,15 @@ GET /health
     "engine": "relate",
     "relate_version": "1.6.0",
     "store_path": "/data/relate/bhumi_company_brain.rl",
-    "layout": "file",
-    "persistent": true,
+    "storage_mode": "file",
+    "file_backed": true,
+    "deployment_persistence": "volume",
     "nodes": 43,
     "relationships": 60,
-    "up": true
+    "up": true,
+    "store_available": true,
+    "store_exists": true,
+    "store_bytes": 81920
   }
 }
 ```
@@ -269,7 +274,7 @@ A **synthetic** coal-ministry / CIL-style desk, safe to publish and reproduce: 5
 flowchart TB
   U["Mining Department / Officer"] --> FE["Next.js Dashboard<br/>Company Brain · Graph Explorer · Query · Reports"]
   FE --> API["FastAPI Backend<br/>/api/brain/ask · /api/brain/brief · /api/graph"]
-  API --> AG["Agentic Company Brain<br/>intent → named graph tool"]
+  API --> AG["Company Brain agent<br/>rule-based intent → named graph tool"]
   AG --> RC["Relate adapter<br/>owner thread · parameterized Cypher"]
   RC --> RG[("Relate embedded graph<br/>bhumi_company_brain.rl")]
   RG --> TR["Relationship traversal<br/>multi-hop MATCH · shortestPath"]
@@ -302,6 +307,17 @@ sequenceDiagram
 
 **Principles**
 
+### How a Company Brain answer is produced
+
+| Stage | What runs | LLM? |
+| --- | --- | --- |
+| Orchestration | Regular-expression intent classification plus entity matching against the node catalog read from Relate ([`brain_agent.py`](backend/app/services/brain_agent.py)) | No |
+| Tool selection | A fixed mapping from intent to one named graph tool | No |
+| Graph execution | That tool's fixed, parameterized Cypher on the embedded Relate store | No |
+| Answer synthesis | Python templates that turn the returned rows into the answer, path and sources | No |
+
+The `OPENROUTER_*` settings configure the separate document Q&A, topic and report features; they are not used by `/api/brain/ask`. LLM-assisted tool selection was considered and left out: deterministic routing is cheaper, testable and auditable, and every example question already routes correctly.
+
 - **Bounded tools.** Intents — `issue`, `owns`, `knows`, `decision`, `evidence`, `impact`, `related`, `gaps`, `aliases`, `path`, `memory` — map to fixed Cypher. The LLM never writes or runs a graph query.
 - **Grounded composition.** Answers are assembled from the rows Relate returns; the path and sources on screen are those rows.
 - **Honest gaps.** No linked project → *"missing ownership evidence"*. No decision → *"No decision in the graph supports this issue yet."*
@@ -323,8 +339,8 @@ sequenceDiagram
 | **Knowledge gaps** | Projects missing an owner, decision or fact | Aggregation over `OPTIONAL MATCH` |
 | **Entity aliases** | Duplicate and alternate names, originals kept | Alias property + name-collision `UNION` |
 | **Explain a connection** | How two entities relate | `shortestPath` (≤ 8 hops) |
-| **Expertise centrality** | Who is central in the organization | Edge list from Relate + PageRank |
-| **Write-back** | New decisions, facts, documents, memories | `MERGE` with provenance edges |
+| **Expertise centrality** | Who is central in the organization | Edge list from Relate + undirected PageRank in Python |
+| **Write-back** | New decisions (`POST /api/brain/decisions`), facts (`POST /api/brain/facts`), validated documents, memories | `MERGE` with provenance edges |
 | **Graph explorer** | Interactive view of the whole graph | Edge slice → force-directed canvas |
 
 **Platform features:** document upload and parsing (PDF, DOCX, spreadsheets, OCR), human-in-the-loop validation (validated documents publish into Relate), semantic search over pgvector, topic intelligence, parliamentary question workspace, report editor with export and secure sharing, analytics dashboard, audit log, role-based access and a multilingual voice assistant.
@@ -349,12 +365,12 @@ docker compose up --build        # PostgreSQL, MinIO and the API with embedded R
 
 ```bash
 cd frontend
-cp .env.example .env.local       # NEXT_PUBLIC_API_URL=http://localhost:8000
-npm install
+cp .env.example .env.local       # set NEXT_PUBLIC_DEMO_MODE=false and NEXT_PUBLIC_API_URL=http://localhost:8000
+npm ci
 npm run dev                      # http://localhost:3000
 ```
 
-Sign in, then open **Company Brain** (`/brain`) or **Graph Explorer** (`/graph`).
+Sign in, then open **Company Brain** (`/brain`) or **Graph Explorer** (`/graph`). Without both frontend variables the app runs on preview fixtures and the Company Brain page labels them as such; it never shows a fixture as a graph answer when the API is configured.
 
 **Backend without Docker**
 
@@ -368,7 +384,7 @@ uvicorn app.main:app --port 8000 --workers 1
 **Tests**
 
 ```bash
-cd backend && pytest -q           # runs against a real temporary Relate store; no services needed
+cd backend && JWT_SECRET=test pytest -v   # real temporary Relate stores, no mocks of the graph layer; no Postgres or Docker needed
 ```
 
 **Configuration**
@@ -377,6 +393,7 @@ cd backend && pytest -q           # runs against a real temporary Relate store; 
 | --- | --- | --- |
 | `RELATE_STORE_PATH` | `data/relate/bhumi_company_brain.rl` (Docker: `/data/relate/…`) | `.rl` → single-file store; other paths → directory store |
 | `RELATE_SEED_ON_STARTUP` | `true` | Re-apply the idempotent seed on boot |
+| `RELATE_DEPLOYMENT_PERSISTENCE` | `unknown` (Compose: `volume`, Render free: `ephemeral`) | Declares whether the host keeps the store file; reported by `/health` |
 | `WEB_CONCURRENCY` | `1` | One writing process per Relate store |
 
 Other settings (PostgreSQL, MinIO, JWT, OpenRouter, Sarvam, demo accounts) are documented in [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example). Hosting notes: [`docs/DEPLOY-RENDER-SUPABASE.md`](docs/DEPLOY-RENDER-SUPABASE.md).
@@ -387,9 +404,12 @@ Other settings (PostgreSQL, MinIO, JWT, OpenRouter, Sarvam, demo accounts) are d
 
 | Environment | Store location | Persistence |
 | --- | --- | --- |
-| Local backend | `backend/data/relate/bhumi_company_brain.rl` | Persistent (git-ignored) |
-| Docker Compose | `/data/relate/bhumi_company_brain.rl` on the `relate_data` volume | Survives restarts and `docker compose down` |
-| Render | `/data/relate` — attach a persistent disk at this path | Persistent with a disk; otherwise re-seeded on boot |
+| Local backend | `backend/data/relate/bhumi_company_brain.rl` | A file on your disk (git-ignored); kept until you delete it |
+| Docker Compose | `/data/relate/bhumi_company_brain.rl` on the `relate_data` named volume | Kept across restarts and `docker compose down`; removed by `docker compose down -v` |
+| Render free (Option A) | `/data/relate/…` on an ephemeral filesystem | Re-seeded on every boot; runtime writes are lost |
+| Render paid (Option B) | `/data/relate/…` on an attached disk | Kept across restarts |
+
+Restart persistence is tested through a real API process (`backend/tests/test_api_restart.py`): it records a decision over HTTP, stops the server gracefully, starts a new one on the same file, then repeats after a hard kill, and checks the decisions and the node and relationship counts each time.
 
 The store is a single Relate file with a write-ahead log and periodic checkpoints; the API checkpoints and closes it on shutdown. The binary store is not committed — the seed is reproducible and a JSON export is provided.
 
@@ -467,7 +487,14 @@ curl -s -X POST "http://localhost:8000/api/brain/ask" \
 }
 ```
 
-Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`, `basedOn`, `affects`) — it is written to Relate and is part of the next answer.
+**Writing to the graph**
+
+| Endpoint | Body | Writes |
+| --- | --- | --- |
+| `POST /api/brain/decisions` | `title`, `summary`, `decidedBy`, `basedOn`, `affects` | `Decision -[:DECIDED_BY]-> Person`, `-[:BASED_ON]-> Document`, `-[:AFFECTS]-> node` |
+| `POST /api/brain/facts` | `statement`, `document` (id or exact name of an existing Document), `confidence` (0–1), `pageRef` (≥ 1) | `Fact -[:EXTRACTED_FROM]-> Document`; 404 if the document is not in the graph |
+
+For older clients, `POST /api/brain/facts` with the decision body still records a Decision and answers with a `Deprecation: true` header.
 
 ---
 
@@ -475,7 +502,7 @@ Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`,
 
 | Tier | Technology |
 | --- | --- |
-| **Graph** | **Relate** (`relate-db` 1.6.0) — embedded, Cypher 25, persistent single-file store |
+| **Graph** | **Relate** (`relate-db` 1.6.0) — embedded, Cypher 25, file-backed single-file store |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, TipTap |
 | API | FastAPI, Pydantic, SQLAlchemy (async), Alembic, uvicorn |
 | Relational + vectors | PostgreSQL 16 + pgvector |
@@ -507,8 +534,8 @@ Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`,
 
 - **Grounding:** every answer is checked against the path and sources returned by Relate.
 - **Gap honesty:** questions with a missing hop must produce an explicit gap answer.
-- **Persistence:** decisions recorded through the API must survive an API restart.
-- **Reproducibility:** an integration test suite runs every graph tool, the agent's example questions, persistence across processes and the HTTP API against a real Relate store.
+- **Persistence:** decisions recorded through the API must survive an API restart (tested with a real uvicorn process, graceful stop and hard kill).
+- **Reproducibility:** an integration test suite runs every graph tool, the agent's example questions, PageRank properties, persistence across processes and API restarts, store locking and the HTTP API against real Relate stores. CI (`.github/workflows/ci.yml`) runs it with the frontend lint/build and Docker builds.
 
 ### Research and public data foundations
 
@@ -525,28 +552,27 @@ Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`,
 
 ---
 
-## 14. What We Built for the Relate Hackathon
+## 14. Previous Work and What We Built for the Relate Hackathon
 
-| Contribution | Description |
+BHUMI was **not started for this hackathon**. It was created on **16 October 2026** and built over 16–18 October 2026 with the Company Brain graph on **FalkorDB** (briefly Neo4j first), and submitted to an earlier graph hackathon. The Relate work began on **10 December 2026**. The git history is kept intact so every line can be checked (`git log --reverse`).
+
+| Previously developed (16–18 Oct 2026, FalkorDB) | Relate hackathon work (from 10 Dec 2026) |
 | --- | --- |
-| **Embedded Relate graph layer** | `relate_client.py`: persistent store, owner-thread execution, health reporting, fail-closed errors, clean shutdown |
-| **Company Brain on Relate** | Full schema, indexes, idempotent seed and every graph tool running on Relate |
-| **PageRank over Relate data** | Expertise centrality computed from the Relate edge list |
-| **Persistent institutional memory** | Decisions, facts and Q&A memories persist across restarts |
-| **Agent improvements** | Better intent and entity matching; memories excluded from entity matching |
-| **Relate-aware UI** | Company Brain header shows the live engine, persistence mode and graph size |
-| **Operations tooling** | `relate_graph.py` for seeding, inspection, querying, export and reset |
-| **Deployment** | Docker Compose with a persistent Relate volume; Render blueprint with disk mount |
-| **Test suite** | Integration tests against a real Relate store, including restart persistence |
+| Next.js frontend: dashboard, upload, validation, query, reports, topics, parliamentary, analytics, admin pages | Replaced FalkorDB with an **embedded Relate store**: `relate_client.py` (owner thread, single writer, fail-closed 503, checkpoint on close) |
+| FastAPI backend, PostgreSQL/pgvector, MinIO, document parsing and validation pipeline | Ported the schema, indexes, seed and every Company Brain query to Relate's Cypher; PageRank moved into Python because Relate has no algorithm procedures |
+| Company Brain graph schema, rule-based agent, graph tools and Company Brain / Graph Explorer UI (on FalkorDB) | Relate integration test suite on real stores, including restart persistence through a real API process |
+| FalkorDB-based tests and Render/Vercel deployment | `relate_graph.py` (seed / info / query / export / reset) and the committed seed export |
+| | `/health` storage vs. deployment persistence, Fact and Decision write endpoints, preview-fixture labelling, CI workflow, Render Option A/B docs |
 
----
+> **Eligibility:** whether a project started before the hackathon and migrated to Relate qualifies is for the organizers to decide. This section is here so they can judge it from the facts.
 
 ## 15. Limitations and Future Work
 
-- **Single writer.** One API process per store; horizontal scaling would use Relate's multi-process options.
-- **Centrality in Python.** PageRank runs in the application over Relate's edge list — ideal for departmental graphs, to be revisited for very large ones.
+- **Single writer.** One API process and one instance per store. BHUMI does not scale horizontally today; Relate documents read-only and server (`relate serve`) modes, which this project has not used or tested.
+- **Centrality in Python.** PageRank runs in the application over the full edge list on every brief. That is fine at this graph's size (43 nodes at seed) and has not been measured on large graphs.
+- **No LLM in the Company Brain.** Intent routing is pattern-based, so questions phrased far from the patterns fall back to a neighbourhood summary of the matched entity.
 - **Synthetic seed.** Production would publish governed facts from the validation pipeline into the graph.
-- **Pattern-based intent classification**, with entity matching by name and token overlap.
+- **Entity matching** is by exact name and token overlap.
 
 **Roadmap:** expose the bounded graph tools over MCP for other agents · ingest the public sources above · evaluation sets for grounding and gap detection · multilingual Company Brain answers.
 
@@ -556,7 +582,7 @@ Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`,
 
 | Tool / service | Use |
 | --- | --- |
-| **Relate** (`relate-db`) | Embedded graph database for the Company Brain |
+| **Relate** (`relate-db`, Apache License 2.0) | Embedded graph database for the Company Brain — [relatedb.ai](https://relatedb.ai/docs/) |
 | OpenRouter | LLM gateway for document Q&A, topic analysis and report drafting |
 | `sentence-transformers/all-MiniLM-L6-v2` | Embeddings stored in pgvector |
 | Sarvam AI | Optional speech-to-text and text-to-speech |

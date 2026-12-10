@@ -2,10 +2,13 @@
 # Frontend: Vercel, root directory `frontend`.
 # This file: one Render web service. Relate runs inside the API process (no graph server).
 #
-# Persistence: Render's free plan has no persistent disk, so on `plan: free` the Relate store
-# is rebuilt from the idempotent seed on every deploy/restart and runtime writes (recorded
-# decisions, memories) are lost. To keep the graph, switch to a paid plan and uncomment the
-# `disk:` block below; RELATE_STORE_PATH already points inside its mount path.
+# Relate store persistence — pick one (details: docs/DEPLOY-RENDER-SUPABASE.md):
+#   Option A (this file as shipped): plan: free, no disk. The filesystem is ephemeral, so on every
+#     deploy/restart/spin-down the store is rebuilt from the idempotent seed and runtime writes
+#     (recorded decisions, facts, memories) are lost. RELATE_DEPLOYMENT_PERSISTENCE=ephemeral.
+#   Option B (paid): a paid instance plus the `disk:` block below at /data/relate, and
+#     RELATE_DEPLOYMENT_PERSISTENCE=volume. RELATE_STORE_PATH already points inside the mount.
+# Either way keep one instance and WEB_CONCURRENCY=1: a Relate store has a single writer.
 # Postgres: a free Supabase project. Paste its direct (port 5432) connection string.
 #
 # Render Dashboard → New → Blueprint → this repo.
@@ -21,7 +24,7 @@ services:
     dockerfilePath: ./Dockerfile.free
     dockerContext: .
     healthCheckPath: /health
-    # disk:                     # paid plans only
+    # disk:                     # Option B only (paid plan)
     #   name: relate-store
     #   mountPath: /data/relate
     #   sizeGB: 1

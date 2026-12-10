@@ -6,28 +6,36 @@ backend, whose Company Brain graph is an embedded [Relate](https://relatedb.ai/d
 ## Run
 
 ```bash
-cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
-npm install
+cp .env.example .env.local
+# then uncomment / set, in .env.local:
+#   NEXT_PUBLIC_DEMO_MODE=false
+#   NEXT_PUBLIC_API_URL=http://localhost:8000
+npm ci
 npm run dev                  # http://localhost:3000
 ```
 
-Without `NEXT_PUBLIC_API_URL` the app runs in preview mode on embedded fixtures, and the Company
-Brain page says so ("Preview — set NEXT_PUBLIC_API_URL"). With it set, every Company Brain answer,
-path and source comes from `POST /api/brain/ask`, and the header shows the graph engine and store
-status reported by `GET /api/brain/brief`.
+The live API is used only when **both** `NEXT_PUBLIC_DEMO_MODE=false` and `NEXT_PUBLIC_API_URL`
+are set (`src/application/services/container.ts`). Otherwise the app runs in preview mode on
+in-browser fixtures, and the Company Brain page says so: the header badge reads "Preview fixtures —
+no graph connected", answers carry a "Preview fixture: no Relate graph was queried" banner with no
+path and no Cypher, and the decision and fact forms refuse to write.
 
-Some list endpoints fall back to demo fixtures when the API returns an empty list
-(`NEXT_PUBLIC_MOCK_EMPTY_FALLBACK`, on by default). Company Brain answers are never mocked when the
-API is configured.
+With the live API, every Company Brain answer, path and source comes from `POST /api/brain/ask`,
+and the header shows the store status from `GET /api/brain/brief`. Company Brain calls never fall
+back to fixtures: if the API or the Relate store is down, the page shows the API's error (503).
+
+Other pages may still fill empty or failed list responses with demo fixtures
+(`NEXT_PUBLIC_MOCK_EMPTY_FALLBACK`, on by default; set it to `false` to turn that off).
 
 ## Checks
 
 ```bash
+npm ci
 npm run lint
 npm run build
 ```
 
 ## Deploy
 
-Vercel, root directory `frontend`; set `NEXT_PUBLIC_API_URL` to the deployed API.
-See the repository [README](../README.md).
+Vercel, root directory `frontend`; set `NEXT_PUBLIC_DEMO_MODE=false` and `NEXT_PUBLIC_API_URL` to
+the deployed API. See the repository [README](../README.md).

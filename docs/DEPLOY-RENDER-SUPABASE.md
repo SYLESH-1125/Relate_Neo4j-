@@ -1,4 +1,4 @@
-# Render + Supabase (required for BHUMI free deploy)
+# Render + Supabase deployment (BHUMI API with embedded Relate)
 
 ## Why deploy fails with `Network is unreachable`
 
@@ -20,7 +20,7 @@ That host is often **IPv6-only**. **Render cannot reach it** → `OSError: [Errn
 4. Copy the URI. It looks like:
 
 ```text
-postgresql://postgres.zixdhmtwaogydtofcisg:[PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres
+postgresql://postgres.<project-ref>:[PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres
 ```
 
 (Region `ap-south-1` may differ — use **your** pooler host from the dashboard.)
@@ -28,7 +28,7 @@ postgresql://postgres.zixdhmtwaogydtofcisg:[PASSWORD]@aws-0-ap-south-1.pooler.su
 5. Render → **Environment** → `DATABASE_URL`:
 
 ```text
-postgresql+asyncpg://postgres.zixdhmtwaogydtofcisg:[PASSWORD]@aws-0-XXXX.pooler.supabase.com:5432/postgres
+postgresql+asyncpg://postgres.<project-ref>:[PASSWORD]@aws-0-XXXX.pooler.supabase.com:5432/postgres
 ```
 
 - Replace `postgresql://` with `postgresql+asyncpg://`.
@@ -38,7 +38,7 @@ postgresql+asyncpg://postgres.zixdhmtwaogydtofcisg:[PASSWORD]@aws-0-XXXX.pooler.
 **Wrong (will fail on Render):**
 
 ```text
-...@db.zixdhmtwaogydtofcisg.supabase.co:5432/...
+...@db.<project-ref>.supabase.co:5432/...
 ```
 
 ---
@@ -63,12 +63,58 @@ Session mode on **5432** is preferred (migrations + app).
 ## Relate store on Render
 
 The Company Brain graph is an embedded Relate store at `RELATE_STORE_PATH`
-(`/data/relate/bhumi_company_brain.rl` in `render.yaml`).
+(`/data/relate/bhumi_company_brain.rl` in `render.yaml`). Relate runs inside the API process;
+there is no graph service to deploy. A file-backed store accepts **one writing process**, so keep
+`WEB_CONCURRENCY=1` and a single instance.
 
-- **Free plan:** Render free web services have no persistent disk. The store is rebuilt from the
-  idempotent seed on every deploy or restart, so decisions and memories recorded at runtime are
-  lost. Fine for a demo, not for real use.
-- **Persistent:** use a paid plan and uncomment the `disk:` block in `render.yaml`
-  (`mountPath: /data/relate`). Keep `WEB_CONCURRENCY=1`: a Relate store accepts one writing process.
-- `/health` → `graph_store.persistent` only says the store is file-backed; whether the file survives
-  a restart depends on the disk above.
+Pick one option. `render.yaml` ships with **Option A**.
+
+### Option A — free plan, re-seeded on boot (default in `render.yaml`)
+
+| | |
+|---|---|
+| Plan | `plan: free`, `backend/Dockerfile.free` |
+| Disk | None. Render's free web services have an ephemeral filesystem. |
+| On every deploy / restart / spin-down | The `.rl` file is gone. On boot the API re-applies the idempotent seed (`RELATE_SEED_ON_STARTUP=true`), so the synthetic Company Brain graph is always there. |
+| Runtime writes | Decisions, facts and memories recorded while it runs are **lost** on the next restart. |
+| Declared in env | `RELATE_DEPLOYMENT_PERSISTENCE=ephemeral` |
+| Good for | A demo. |
+
+### Option B — paid plan with a persistent disk at `/data/relate`
+
+1. Change the service to a paid instance type (Render charges for this and for the disk; check
+   current pricing on Render — nothing in this repo changes billing for you).
+2. In `render.yaml`, uncomment the `disk:` block (`mountPath: /data/relate`, `sizeGB: 1`), or add
+   the disk in the Render dashboard with the same mount path.
+3. Set `RELATE_DEPLOYMENT_PERSISTENCE=volume`.
+4. Keep `RELATE_STORE_PATH=/data/relate/bhumi_company_brain.rl` (inside the mount) and
+   `WEB_CONCURRENCY=1`. Render disks attach to one instance only, which matches Relate's
+   single-writer rule; zero-downtime deploys are not available with a disk, which also avoids two
+   processes opening the store at once.
+5. Redeploy. The seed still runs on boot but is idempotent (`MERGE` on stable ids), so runtime
+   writes are kept.
+
+### What `/health` tells you
+
+```json
+"graph_store": {
+  "engine": "relate",
+  "storage_mode": "file",
+  "file_backed": true,
+  "store_available": true,
+  "deployment_persistence": "ephemeral",
+  "nodes": 43,
+  "relationships": 60
+}
+```
+
+- `file_backed` only means Relate writes to a file at `store_path`.
+- `deployment_persistence` is **declared** by `RELATE_DEPLOYMENT_PERSISTENCE`, not detected: the
+  API cannot see whether Render will keep the disk. `unknown` means nobody declared it.
+- Counts are for the freshly seeded graph; they grow with recorded decisions, facts and memories.
+
+### Live deployment status
+
+No deployment URL is published in this repository. A Render hostname that appeared in older
+history did not answer `/health` within 60 s when checked on 2026-12-10, so no live demo is
+claimed here.
