@@ -181,6 +181,10 @@ CLAUDE.md
 CLAUDE.local.md
 claude.md
 **/AGENTS.md
-# Embedded Relate graph store (rebuilt from the seed; never commit the binary store)
+# Embedded Relate graph store: runtime stores stay local
 *.rl
-backend/data/
+backend/data/*
+# ...except the seeded Company Brain store, committed so judges can open the graph (synthetic data only)
+!backend/data/relate/
+backend/data/relate/*
+!backend/data/relate/bhumi_company_brain.rl

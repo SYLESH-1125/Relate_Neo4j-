@@ -404,7 +404,7 @@ Other settings (PostgreSQL, MinIO, JWT, OpenRouter, Sarvam, demo accounts) are d
 
 | Environment | Store location | Persistence |
 | --- | --- | --- |
-| Local backend | `backend/data/relate/bhumi_company_brain.rl` | A file on your disk (git-ignored); kept until you delete it |
+| Local backend | `backend/data/relate/bhumi_company_brain.rl` | A single file on your disk; kept until you delete it. The repo ships this file **already seeded** (43 nodes, 60 relationships, synthetic data), so you can open the graph without running anything: `python scripts/relate_graph.py info` |
 | Docker Compose | `/data/relate/bhumi_company_brain.rl` on the `relate_data` named volume | Kept across restarts and `docker compose down`; removed by `docker compose down -v` |
 | Render free (Option A) | `/data/relate/…` on an ephemeral filesystem | Re-seeded on every boot; runtime writes are lost |
 | Render paid (Option B) | `/data/relate/…` on an attached disk | Kept across restarts |
