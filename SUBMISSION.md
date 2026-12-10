@@ -6,7 +6,7 @@
 | **Repository** | https://github.com/SYLESH-1125/Relate_Neo4j- |
 | **Graph engine** | Relate (`relate-db==1.6.0`), embedded in the FastAPI process |
 | **Relate store** | `RELATE_STORE_PATH` — `/data/relate/bhumi_company_brain.rl` in Docker |
-| **Live deployment** | Not yet deployed on Relate. The previous FalkorDB deployment (Vercel/Render) is **not** Relate-powered. |
+| **Live deployment** | Not yet deployed on Relate. The earlier hosted demo runs the previous build and is **not** Relate-powered. |
 | **Demo video** | Not yet recorded — script in [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
 
 ## What to demo
@@ -18,8 +18,8 @@
 
 ## Previous work
 
-BHUMI was first built for WeMakeDevs × FalkorDB Graph Hacks 2026 (October 2026; repository then
-named `FalkorDB_dynamite`). That history is preserved in git. The Relate migration is on branch
+BHUMI was first built in October 2026 for an earlier graph hackathon (WeMakeDevs), on a different
+graph database, in this repository (since renamed). That history is preserved in git. The Relate migration is on branch
 `feat/relate-hackathon-migration`; see README §15 for the split between previous work and
 hackathon contributions.
 

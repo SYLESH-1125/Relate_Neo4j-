@@ -14,7 +14,7 @@ BHUMI is a connected institutional-knowledge platform for the mining sector. It 
 > | Persistence across process restarts | **Tested** (separate processes write, then read, the same `.rl` store) |
 > | Frontend shows Relate engine and store status | **Implemented**; `npm run build` passes |
 > | Docker images with the embedded store | **Updated, not yet built** in this environment (Docker daemon unavailable) |
-> | Relate-powered public deployment | **Not deployed.** The previous FalkorDB deployment is not Relate-powered |
+> | Relate-powered public deployment | **Not deployed yet.** The earlier hosted demo predates Relate and is not linked here |
 > | Relate demo video | **Not yet recorded** — script in [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
 
 **One-line pitch:** BHUMI turns a mining department's scattered documents, people and decisions into a connected Relate graph, so an AI agent can tell an officer *who owns an issue, which decision applies, and which page of which document proves it.*
@@ -75,11 +75,11 @@ BHUMI models the institution as a graph and answers questions by **traversing re
 
 A company brain must answer *"**who owns** this issue, **which decision** applies, **which document** supports it, and **which fact** on which page?"* That is **path traversal**, not similarity search.
 
-![Graph multi-hop provenance vs single-document retrieval](docs/images/graph-vs-vector-company-brain.jpg)
+![Relate multi-hop provenance vs single-chunk retrieval, using the ECL offtake path from the seed graph](docs/images/relate-graph-vs-vector.svg)
 
 | Need in BHUMI | What Relate gives us (verified in this repo) |
 | --- | --- |
-| No separate graph server to run, secure and keep alive | **Embedded**: `relate.connect(path)` inside the API process. The FalkorDB container is gone from the stack |
+| No separate graph server to run, secure and keep alive | **Embedded**: `relate.connect(path)` inside the API process. No graph container in the stack |
 | Decisions, facts and session memory must survive restarts | **Persistent single-file store** (`*.rl`, WAL + checkpoints); tested across processes |
 | Native model for people, projects, mines, issues, decisions, documents, facts | **Property graph + Cypher 25** — the existing schema moved over unchanged |
 | "Issue → project → person → decision → document → fact" in one query | **Multi-hop `MATCH` / `OPTIONAL MATCH`, `shortestPath`, `UNION`, `COUNT {}` subqueries** |
@@ -127,7 +127,7 @@ Two documented Relate behaviours shaped the design:
 - **Connections are thread-affine** (DB-API `threadsafety = 1`). All statements run on **one dedicated worker thread** that owns the connection; FastAPI's async handlers await it via `asyncio.wrap_future`. This also serializes writes, so there are no write-write conflicts inside the process.
 - **One writing process per store.** The API runs with **one uvicorn worker** (`--workers 1` is enforced in the Docker entrypoints). If the store is locked by another process, every graph call raises `GraphUnavailable`: `/health` reports `"graph":"down"` and `/api/brain/ask` returns **503** — the API never invents hops.
 
-### Query feature support (FalkorDB → Relate)
+### Query feature support on Relate
 
 Every query was run against Relate 1.6.0 in the test suite.
 
@@ -439,20 +439,7 @@ Response fields: `answer`, `intent`, `tool`, `path[]` (`fromLabel`, `relationshi
 
 **Relate demo: not yet recorded.** The 1–2 minute script and capture checklist — startup and Relate health, persistent store, schema, ECL investigation, knowledge gaps, recording a decision, restarting the API and showing the decision survived — are in [`docs/relate/DEMO.md`](docs/relate/DEMO.md). The link will be added here once recorded.
 
-**Material from the previous FalkorDB implementation** — context only, **not** evidence of the Relate integration:
-
-| Asset | Description |
-| --- | --- |
-| [Project selection & graph solution walkthrough](https://github.com/user-attachments/assets/dd6f5152-2daf-4cac-85ef-1a8b3001f1c5) | Problem framing and Company Brain graph explanation |
-| [Graph map walkthrough — part 1](https://github.com/user-attachments/assets/ca29a866-e5f4-4e83-b60c-03b30973cb3e) · [part 2](https://github.com/user-attachments/assets/639ddd1a-a7bd-4a29-9c16-66276066d638) | Graph explorer tour |
-| [`docs/demo/bhumi-hackathon-demo.mp4`](docs/demo/bhumi-hackathon-demo.mp4) | Full product demo (FalkorDB build) |
-
-| | |
-| --- | --- |
-| ![Company Brain graph topology (previous FalkorDB build)](docs/images/readme-falkordb-graph-topology.jpg) | ![Company Brain answer with path and sources (previous FalkorDB build)](docs/images/readme-graph-agent-at-work.jpg) |
-| Graph topology — previous build | Company Brain at work — previous build |
-
-The UI, schema and answer format are the same on Relate; these images will be replaced with Relate captures from the demo recording.
+Screenshots of the Relate build will be added from the same recording.
 
 ---
 
@@ -492,7 +479,7 @@ Writing these tests also surfaced three agent bugs that predate the migration, n
 
 ### Projected impact
 
-The figures below are **projected targets from product research, not measurements**. No performance comparison between FalkorDB and Relate is claimed.
+The figures below are **projected targets from product research, not measurements**. No performance benchmarks are claimed.
 
 ![System impact, effort waterfall, pipeline, and before/after KPIs (projected)](docs/images/pitch/impact-metrics.png)
 
@@ -524,14 +511,14 @@ Public sources intended for future ingestion (not scraped into this demo):
 
 ### Previous work (before this hackathon)
 
-BHUMI **originated as a FalkorDB-based project** for WeMakeDevs × FalkorDB Graph Hacks 2026, developed in **October 2026** in a repository then named `FalkorDB_dynamite` (since renamed to this one). That history is preserved unchanged in git. Previous work includes:
+BHUMI is **previously developed work**: it was first built in **October 2026** for an earlier graph-database hackathon, on a different graph database, in this same repository (since renamed). That history is preserved unchanged in git. Previous work includes:
 
 - The problem framing, domain model, graph schema and synthetic mining-sector dataset.
 - The Next.js dashboard, FastAPI backend, ingestion/validation pipeline, PostgreSQL + MinIO storage, LLM-backed query/topic/report services and voice assistant.
-- The Company Brain agent, its intent classifier and the original Cypher query library (on FalkorDB).
-- The screenshots, diagrams and videos labelled "previous build" above.
+- The Company Brain agent, its intent classifier and the original Cypher query library (on the earlier graph database).
+- The pitch-deck images used in this README.
 
-Previous deployment — FalkorDB-based, **not Relate-powered**: `falkordb-bhumi-dynamite.vercel.app` (web) and `bhumi-company-brain.onrender.com` (API).
+The earlier hosted demo (Vercel + Render) ran the previous build and is **not Relate-powered**, so it is not linked from this README.
 
 ### Developed for the Relate by Neo4j Hackathon (branch `feat/relate-hackathon-migration`)
 
@@ -542,7 +529,7 @@ Previous deployment — FalkorDB-based, **not Relate-powered**: `falkordb-bhumi-
 | All Company Brain queries ported; PageRank re-implemented over Relate data | Done, tested |
 | Agent, API lifecycle and `/health` on Relate; store status in `/api/brain/brief` | Done, tested |
 | Persistent store + restart persistence | Done, tested across processes |
-| FalkorDB removed from runtime, requirements, Compose, Dockerfiles, Render; unused Neo4j driver stub removed | Done |
+| Previous graph database removed from runtime, requirements, Compose, Dockerfiles and Render; unused Neo4j driver stub removed | Done |
 | Frontend: Relate engine/store status, copy updated | Done, build passes |
 | `scripts/relate_graph.py` (seed / info / query / export / reset) and JSON seed export | Done |
 | 31-test Relate suite; three pre-existing agent bugs fixed | Done |
@@ -573,7 +560,6 @@ Previous deployment — FalkorDB-based, **not Relate-powered**: `falkordb-bhumi-
 | Sarvam AI | Optional speech-to-text / text-to-speech |
 | PostgreSQL/pgvector, MinIO | Relational data, vectors, source files |
 | Supabase, Render, Vercel | Hosting of the previous deployment |
-| FalkorDB | Graph database of the previous implementation (no longer used) |
 | AI coding assistants | Used during development, including parts of the Relate migration, tests and this README |
 
 ---
@@ -584,4 +570,4 @@ No license file is included yet; all rights are reserved by the author until one
 
 - **Author:** SYLESH-1125 ([GitHub](https://github.com/SYLESH-1125))
 - **Hackathon:** Relate by Neo4j Hackathon
-- **Acknowledgements:** the Relate team for the embeddable graph database and its documentation; BHUMI was first developed for WeMakeDevs × FalkorDB Graph Hacks 2026; the public institutions whose open data informs the roadmap (Ministry of Coal, Coal India Ltd., DGMS, Parliament of India digital library, data.gov.in).
+- **Acknowledgements:** the Relate team for the embeddable graph database and its documentation; BHUMI was first developed in October 2026 for an earlier graph hackathon (WeMakeDevs); the public institutions whose open data informs the roadmap (Ministry of Coal, Coal India Ltd., DGMS, Parliament of India digital library, data.gov.in).

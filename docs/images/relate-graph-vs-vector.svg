@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Why a graph beats search alone: BHUMI Company Brain on Relate</title>
+  <rect width="1200" height="560" fill="#ffffff"/>
+  <text x="600" y="48" text-anchor="middle" font-size="30" font-weight="700" fill="#0f2a44">Why a graph beats search alone for the Company Brain</text>
+
+  <!-- left: vector search -->
+  <rect x="30" y="80" width="340" height="400" rx="14" fill="#f6f8fb" stroke="#c9d3df"/>
+  <text x="200" y="118" text-anchor="middle" font-size="21" font-weight="700" fill="#0f2a44">Vector / keyword search</text>
+  <text x="200" y="144" text-anchor="middle" font-size="14" fill="#4a5a6c">one similar chunk, no ownership path</text>
+  <rect x="70" y="170" width="260" height="96" rx="10" fill="#ffffff" stroke="#c9d3df"/>
+  <text x="90" y="200" font-size="15" font-weight="600" fill="#0f2a44">Retrieved chunk</text>
+  <text x="90" y="226" font-size="14" fill="#4a5a6c">"…offtake trailed plan…"</text>
+  <text x="90" y="248" font-size="14" fill="#4a5a6c">no owner · no decision · no page</text>
+  <text x="200" y="320" text-anchor="middle" font-size="16" font-weight="700" fill="#c0392b">The model has to guess</text>
+  <text x="200" y="346" text-anchor="middle" font-size="14" fill="#4a5a6c">who owns it, what was decided,</text>
+  <text x="200" y="368" text-anchor="middle" font-size="14" fill="#4a5a6c">and which source proves it</text>
+
+  <!-- right: Relate multi-hop -->
+  <rect x="400" y="80" width="770" height="400" rx="14" fill="#effaf7" stroke="#2a9d8f"/>
+  <text x="785" y="118" text-anchor="middle" font-size="21" font-weight="700" fill="#145c54">Relate multi-hop traversal (embedded in BHUMI)</text>
+  <text x="785" y="144" text-anchor="middle" font-size="14" fill="#2f6f67">one parameterized Cypher query · real seed data from this repository</text>
+
+  <g font-size="13" text-anchor="middle">
+    <g transform="translate(470,250)">
+      <circle r="44" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#c0392b">Issue</text>
+      <text y="14" fill="#4a5a6c">ECL offtake</text>
+    </g>
+    <g transform="translate(590,250)">
+      <circle r="44" fill="#ffffff" stroke="#2a9d8f" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#145c54">Project</text>
+      <text y="14" fill="#4a5a6c">House Q.</text>
+    </g>
+    <g transform="translate(710,250)">
+      <circle r="44" fill="#ffffff" stroke="#0f2a44" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#0f2a44">Person</text>
+      <text y="14" fill="#4a5a6c">Vikram Sethi</text>
+    </g>
+    <g transform="translate(830,250)">
+      <circle r="44" fill="#ffffff" stroke="#2a9d8f" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#145c54">Decision</text>
+      <text y="14" fill="#4a5a6c">PQ log only</text>
+    </g>
+    <g transform="translate(950,250)">
+      <circle r="44" fill="#ffffff" stroke="#0f2a44" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#0f2a44">Document</text>
+      <text y="14" fill="#4a5a6c">PQ Log</text>
+    </g>
+    <g transform="translate(1070,250)">
+      <circle r="44" fill="#ffffff" stroke="#2a9d8f" stroke-width="2"/>
+      <text y="-4" font-weight="700" fill="#145c54">Fact</text>
+      <text y="14" fill="#4a5a6c">−6% · page 4</text>
+    </g>
+  </g>
+  <g stroke="#7a8a9b" stroke-width="2" fill="none">
+    <line x1="514" y1="250" x2="546" y2="250"/>
+    <line x1="634" y1="250" x2="666" y2="250"/>
+    <line x1="754" y1="250" x2="786" y2="250"/>
+    <line x1="874" y1="250" x2="906" y2="250"/>
+    <line x1="994" y1="250" x2="1026" y2="250"/>
+  </g>
+  <g font-size="11" text-anchor="middle" fill="#2f6f67" font-weight="600">
+    <text x="530" y="194">AFFECTS</text>
+    <text x="650" y="194">RESPONSIBLE_FOR</text>
+    <text x="770" y="194">AFFECTS</text>
+    <text x="890" y="194">BASED_ON</text>
+    <text x="1010" y="194">EXTRACTED_FROM</text>
+  </g>
+  <text x="785" y="340" text-anchor="middle" font-size="16" font-weight="700" fill="#145c54">Every hop is a stored relationship; every claim names its source page</text>
+  <text x="785" y="368" text-anchor="middle" font-size="14" fill="#2f6f67">Missing hop → the agent states the gap instead of inventing evidence</text>
+  <text x="785" y="420" text-anchor="middle" font-size="13" fill="#4a5a6c">Store: bhumi_company_brain.rl · persistent across restarts · fail-closed if unavailable</text>
+
+  <!-- bottom row -->
+  <g font-size="14">
+    <text x="60" y="520" font-weight="700" fill="#145c54">OWNERSHIP</text><text x="170" y="520" fill="#4a5a6c">who decided what</text>
+    <text x="340" y="520" font-weight="700" fill="#145c54">EVIDENCE</text><text x="430" y="520" fill="#4a5a6c">facts with page refs</text>
+    <text x="620" y="520" font-weight="700" fill="#145c54">GAPS</text><text x="672" y="520" fill="#4a5a6c">missing owners, decisions, facts</text>
+    <text x="930" y="520" font-weight="700" fill="#145c54">ALIASES</text><text x="1010" y="520" fill="#4a5a6c">originals kept</text>
+  </g>
+</svg>

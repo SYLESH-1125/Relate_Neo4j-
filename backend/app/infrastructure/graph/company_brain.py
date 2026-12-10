@@ -112,7 +112,7 @@ ORDER BY connections DESC
 LIMIT 5
 """
 
-# Relate has no graph-algorithm procedures (FalkorDB's algo.pageRank is ProcedureNotFound), so
+# Relate has no graph-algorithm procedures (CALL algo.pageRank is ProcedureNotFound), so
 # PageRank is computed in Python over the edge list this query reads from Relate.
 EXPERTISE_EDGES = """
 MATCH (a)-[r]->(b)

@@ -1,7 +1,7 @@
 # Relate demo — script and capture checklist (1–2 minutes)
 
 > **Status: not yet recorded.** This is the script for the Relate-specific demo video. Record it
-> against the real running application; do not use screenshots of the previous FalkorDB build.
+> against the real running application; do not use screenshots or footage of the previous build.
 
 ## Before you record
 
@@ -37,5 +37,5 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev   # → 
 - [ ] Path, Sources and Cypher panels visible for the ECL question.
 - [ ] Knowledge-gap answer on camera.
 - [ ] New decision recorded, API restarted, decision visible after restart.
-- [ ] No FalkorDB UI, logs or old screenshots in the recording.
+- [ ] Only the Relate build on screen — no old screenshots or footage.
 - [ ] Length 1–2 minutes; upload (YouTube/Vimeo/GitHub attachment) and add the link to README §12 and Devpost.
