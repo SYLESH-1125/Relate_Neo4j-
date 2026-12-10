@@ -213,6 +213,11 @@ export function CompanyBrainView() {
         <section className="grid gap-4 lg:grid-cols-2">
           <article className="rounded-2xl border border-hairline bg-surface-card p-5">
             <h2 className="text-[15px] font-semibold text-ink-0">Who the graph treats as central</h2>
+            <p className="mt-1 text-[12px] text-muted">
+              {brief.data?.centralityMethod
+                ? `Ranked by ${brief.data.centralityMethod}, computed in the API over relationships read from Relate. Right column: score · direct connections.`
+                : "Right column: direct connections."}
+            </p>
             <ul className="mt-3 space-y-2">
               {(brief.data?.centralPeople ?? []).map((person) => (
                 <li key={person.name} className="flex items-center justify-between gap-3 text-[13px]">
@@ -220,7 +225,10 @@ export function CompanyBrainView() {
                     <span className="font-medium text-ink-0">{person.name}</span>
                     <span className="block text-[12px] text-muted">{person.role}</span>
                   </span>
-                  <span className="tabular-nums text-muted">{person.connections}</span>
+                  <span className="tabular-nums text-muted">
+                    {person.score != null ? `${person.score.toFixed(3)} · ` : ""}
+                    {person.connections}
+                  </span>
                 </li>
               ))}
             </ul>

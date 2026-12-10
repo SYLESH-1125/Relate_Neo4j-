@@ -488,6 +488,7 @@ class BrainPerson(CamelModel):
     name: str
     role: str
     connections: int
+    score: float = 0.0  # undirected PageRank, see company_brain.pagerank
 
 
 class BrainDecision(CamelModel):
@@ -510,6 +511,7 @@ class BrainBrief(CamelModel):
     store: BrainGraphStore | None = None
     counts: dict[str, int]
     central_people: list[BrainPerson]
+    centrality_method: str = ""
     recent_decisions: list[BrainDecision]
 
 

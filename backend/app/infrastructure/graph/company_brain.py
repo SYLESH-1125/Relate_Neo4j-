@@ -318,35 +318,70 @@ async def seed_company_brain(subsidiary_codes: list[str]) -> None:
         await run(statement)
 
 
-def pagerank(edges: list[tuple[str, str]], damping: float = 0.85, iterations: int = 50) -> dict[str, float]:
-    """Plain power-iteration PageRank over an undirected edge list (dangling mass spread evenly)."""
-    neighbours: dict[str, set[str]] = {}
+PAGERANK_DAMPING = 0.85
+PAGERANK_TOLERANCE = 1e-9
+PAGERANK_MAX_ITERATIONS = 200
+PAGERANK_METHOD = "PageRank, undirected (each relationship counted both ways), damping 0.85"
+
+
+def pagerank(
+    edges: list[tuple[str, str]],
+    nodes: list[str] | None = None,
+    damping: float = PAGERANK_DAMPING,
+    tolerance: float = PAGERANK_TOLERANCE,
+    max_iterations: int = PAGERANK_MAX_ITERATIONS,
+) -> dict[str, float]:
+    """Power-iteration PageRank over the company graph, treated as UNDIRECTED.
+
+    Relate has no graph-algorithm procedures, so this runs in Python over the edge list read
+    from the store. Choices, stated so the UI can label the score honestly:
+
+    * Undirected: an edge a->b lets rank flow both ways. The company graph's edge directions
+      are modelling conventions (Person-OWNS->Project, Decision-DECIDED_BY->Person), not
+      endorsements, so a directed walk would rank whoever sits at the arrow heads.
+    * Self-loops and duplicate edges are ignored.
+    * Isolated nodes (passed in ``nodes`` but on no edge) are dangling: they have no
+      neighbours, so their rank is redistributed evenly over every node each iteration. They
+      keep a score of about (1 - damping) / N instead of disappearing.
+    * Iterates until the L1 change between rounds is below ``tolerance`` or
+      ``max_iterations`` is reached. Scores sum to 1.
+    """
+    neighbours: dict[str, set[str]] = {node: set() for node in (nodes or [])}
     for a, b in edges:
+        neighbours.setdefault(a, set())
+        neighbours.setdefault(b, set())
         if a == b:
             continue
-        neighbours.setdefault(a, set()).add(b)
-        neighbours.setdefault(b, set()).add(a)
-    nodes = list(neighbours)
-    if not nodes:
+        neighbours[a].add(b)
+        neighbours[b].add(a)
+    order = list(neighbours)
+    if not order:
         return {}
-    size = len(nodes)
-    rank = {node: 1.0 / size for node in nodes}
-    for _ in range(iterations):
-        nxt = {node: (1.0 - damping) / size for node in nodes}
-        for node in nodes:
+    size = len(order)
+    rank = {node: 1.0 / size for node in order}
+    for _ in range(max_iterations):
+        dangling = sum(rank[node] for node in order if not neighbours[node])
+        base = (1.0 - damping) / size + damping * dangling / size
+        nxt = {node: base for node in order}
+        for node in order:
             out = neighbours[node]
+            if not out:
+                continue
             share = damping * rank[node] / len(out)
             for other in out:
                 nxt[other] += share
+        delta = sum(abs(nxt[node] - rank[node]) for node in order)
         rank = nxt
+        if delta < tolerance:
+            break
     return rank
 
 
 async def central_people(limit: int = 5) -> list[dict[str, Any]]:
-    """People ranked by PageRank over the company graph, with their degree as `connections`."""
+    """People ranked by undirected PageRank (see ``pagerank``), with their degree as `connections`."""
     edges = [(str(r["source"]), str(r["target"])) for r in await run(EXPERTISE_EDGES)]
-    scores = pagerank(edges)
     people = await run(PEOPLE)
+    scores = pagerank(edges, nodes=[str(row["id"]) for row in people if row.get("id")])
     ranked = sorted(
         (
             {

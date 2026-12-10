@@ -193,6 +193,40 @@ async def test_pagerank_replacement(brain):
     central = await brain.central_people()
     assert central[0]["name"] == "Vikram Sethi"
     assert all(person["connections"] > 0 for person in central)
+    assert central == sorted(central, key=lambda p: (p["score"], p["connections"]), reverse=True)
+
+
+def test_pagerank_is_undirected():
+    from app.infrastructure.graph.company_brain import pagerank
+
+    forward = pagerank([("a", "b"), ("b", "c")])
+    reverse = pagerank([("b", "a"), ("c", "b")])
+    for node in forward:
+        assert forward[node] == pytest.approx(reverse[node], abs=1e-12)
+    assert forward["a"] == pytest.approx(forward["c"], abs=1e-12)  # symmetric ends
+
+
+def test_pagerank_isolated_nodes_and_self_loops():
+    from app.infrastructure.graph.company_brain import pagerank
+
+    ranks = pagerank([("a", "b"), ("c", "c")], nodes=["a", "b", "lonely"])
+    assert set(ranks) == {"a", "b", "c", "lonely"}  # isolated and self-loop-only nodes kept
+    assert sum(ranks.values()) == pytest.approx(1.0, abs=1e-9)
+    assert ranks["lonely"] == pytest.approx(ranks["c"], abs=1e-12)
+    assert 0 < ranks["lonely"] < ranks["a"]
+    assert pagerank([], nodes=["x", "y"]) == {"x": pytest.approx(0.5), "y": pytest.approx(0.5)}
+
+
+def test_pagerank_converges_to_known_values():
+    from app.infrastructure.graph.company_brain import pagerank
+
+    # Star with centre h and 3 leaves, undirected, d=0.85. Closed form:
+    # leaf = (1-d)/4 + d*h/3 ; h = (1-d)/4 + d*3*leaf  ->  h = 0.4797297..., leaf = 0.1734234...
+    ranks = pagerank([("h", "x"), ("h", "y"), ("h", "z")])
+    assert ranks["h"] == pytest.approx(0.47972972972972966, abs=1e-8)
+    assert ranks["x"] == pytest.approx(0.17342342342342343, abs=1e-8)
+    capped = pagerank([("h", "x"), ("h", "y"), ("h", "z")], max_iterations=1)
+    assert capped["h"] != pytest.approx(ranks["h"], abs=1e-6)  # one round is not converged
 
 
 async def test_graph_explorer_slice(brain):
@@ -363,6 +397,8 @@ async def test_agent_brief_reports_relate(brain):
     assert data["graph"] == "relate"
     assert data["counts"]["Person"] == 5
     assert data["central_people"]
+    assert all("score" in person for person in data["central_people"])
+    assert "undirected" in data["centrality_method"]
 
 
 # 17–18. API ----------------------------------------------------------------------------------

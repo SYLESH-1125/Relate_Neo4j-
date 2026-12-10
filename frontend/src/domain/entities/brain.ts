@@ -34,7 +34,9 @@ export interface BrainBrief {
   graph: string;
   store?: BrainGraphStore | null;
   counts: Record<string, number>;
-  centralPeople: { name: string; role: string; connections: number }[];
+  /** Ranked by undirected PageRank computed in the API over edges read from Relate. */
+  centralPeople: { name: string; role: string; connections: number; score?: number }[];
+  centralityMethod?: string;
   recentDecisions: { title: string; decidedOn: string; summary: string }[];
 }
 

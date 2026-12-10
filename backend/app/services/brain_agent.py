@@ -529,7 +529,7 @@ async def brief() -> dict:
         total = row.get("total") or 0
         counts[kind] = counts.get(kind, 0) + int(total)
     central = [
-        {"name": row["name"], "role": row["role"], "connections": row["connections"]}
+        {"name": row["name"], "role": row["role"], "connections": row["connections"], "score": row["score"]}
         for row in await brain.central_people()
     ]
     decisions = await brain.run(brain.RECENT_DECISIONS)
@@ -539,6 +539,7 @@ async def brief() -> dict:
         "store": {key: store.get(key) for key in ("engine", "persistent", "layout", "nodes", "relationships", "relate_version")},
         "counts": counts,
         "central_people": central,
+        "centrality_method": brain.PAGERANK_METHOD,
         "recent_decisions": [
             {
                 "title": row.get("title") or "",
