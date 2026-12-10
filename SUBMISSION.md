@@ -1,22 +1,30 @@
-# FalkorDB Graph Hacks — final submission
+# Relate by Neo4j Hackathon — submission notes
 
 | | |
 | --- | --- |
-| **Live app** | https://falkordb-bhumi-dynamite.vercel.app/ |
-| **API + graph** | https://bhumi-company-brain.onrender.com (`GET /health`) |
-| **Repository** | https://github.com/SYLESH-1125/FalkorDB_dynamite |
+| **Project** | BHUMI — Bharat Hub for Unified Mining Intelligence |
+| **Repository** | https://github.com/SYLESH-1125/Relate_Neo4j- |
+| **Graph engine** | Relate (`relate-db==1.6.0`), embedded in the FastAPI process |
+| **Relate store** | `RELATE_STORE_PATH` — `/data/relate/bhumi_company_brain.rl` in Docker |
+| **Live deployment** | Not yet deployed on Relate. The previous FalkorDB deployment (Vercel/Render) is **not** Relate-powered. |
+| **Demo video** | Not yet recorded — script in [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
 
 ## What to demo
 
-1. **Get started** → pick a role → sign in or create account (role stays aligned).
-2. **Company Brain** (`/brain`) — FalkorDB-backed ask with graph path and sources.
-3. **Query**, **Topics**, **Reports**, **Dashboard** — populated via live API; empty backend responses fall back to embedded demo fixtures (`NEXT_PUBLIC_MOCK_EMPTY_FALLBACK` defaults to on).
+1. `GET /health` → `"graph":"relate"` with `graph_store` (path, persistence, counts).
+2. **Company Brain** (`/brain`) — ask *Who owns the ECL offtake variance issue and what decision supports the response?*; show tool, path, sources and Cypher.
+3. *What knowledge gaps exist in the graph?*
+4. Record a decision, restart the API, show it is still there.
 
-## Deploy env (Vercel)
+## Previous work
 
-- `NEXT_PUBLIC_DEMO_MODE=false`
-- `NEXT_PUBLIC_API_URL=https://bhumi-company-brain.onrender.com`
+BHUMI was first built for WeMakeDevs × FalkorDB Graph Hacks 2026 (October 2026; repository then
+named `FalkorDB_dynamite`). That history is preserved in git. The Relate migration is on branch
+`feat/relate-hackathon-migration`; see README §15 for the split between previous work and
+hackathon contributions.
 
-## Deploy env (Render)
+## Deploy env
 
-See `render.yaml` and `backend/.env.example` (Supabase pooler, `ALLOW_PUBLIC_SIGNUP`, FalkorDB in-container).
+- Docker: `docker-compose.yml` (dev) / `docker-compose.prod.yml` — the API mounts the `relate_data` volume at `/data/relate`. Single worker only.
+- Render: `render.yaml` + `backend/Dockerfile.free`. Free plan has no persistent disk — the store is re-seeded on each boot. See [`docs/DEPLOY-RENDER-SUPABASE.md`](docs/DEPLOY-RENDER-SUPABASE.md).
+- Vercel: `NEXT_PUBLIC_API_URL=<deployed API URL>`.
