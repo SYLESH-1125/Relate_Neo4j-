@@ -536,7 +536,10 @@ async def brief() -> dict:
     store = await store_status()
     return {
         "graph": ENGINE,
-        "store": {key: store.get(key) for key in ("engine", "persistent", "layout", "nodes", "relationships", "relate_version")},
+        "store": {key: store.get(key) for key in (
+            "engine", "storage_mode", "file_backed", "store_available", "deployment_persistence",
+            "nodes", "relationships", "relate_version",
+        )},
         "counts": counts,
         "central_people": central,
         "centrality_method": brain.PAGERANK_METHOD,

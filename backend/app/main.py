@@ -33,9 +33,9 @@ async def lifespan(app: FastAPI):
     store = await graph_status()
     # uvicorn's logger is the one that reaches the console under `uvicorn app.main:app`
     logging.getLogger("uvicorn.error").info(
-        "Company Brain graph: Relate %s, %s store at %s — %s nodes, %s relationships",
-        store.get("relate_version"), store.get("layout"), store.get("store_path"),
-        store.get("nodes"), store.get("relationships"),
+        "Company Brain graph: Relate %s, %s store at %s (deployment persistence: %s) — %s nodes, %s relationships",
+        store.get("relate_version"), store.get("storage_mode"), store.get("store_path"),
+        store.get("deployment_persistence"), store.get("nodes"), store.get("relationships"),
     )
 
     try:

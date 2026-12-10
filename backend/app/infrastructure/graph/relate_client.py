@@ -1,8 +1,9 @@
 """Embedded Relate graph store for the Company Brain.
 
 Relate (``pip install relate-db``, ``import relate``) runs inside this process: there is no
-graph server to reach. The store is a persistent file (``*.rl``) or directory whose path comes
-from ``RELATE_STORE_PATH``.
+graph server to reach. The store is a file-backed single file (``*.rl``) or directory whose path
+comes from ``RELATE_STORE_PATH``. Whether that file survives a container or host restart is a
+property of the deployment, not of Relate; it is declared by ``RELATE_DEPLOYMENT_PERSISTENCE``.
 
 Two properties of the Relate Python API shape this module (see https://relatedb.ai/docs/):
 
@@ -144,14 +145,37 @@ def _store_bytes(path: str) -> int | None:
     return total
 
 
+DEPLOYMENT_PERSISTENCE_VALUES = ("volume", "ephemeral", "unknown")
+
+
+def storage_mode(path: str) -> str:
+    if path == ":memory:":
+        return "memory"
+    return "file" if path.endswith(".rl") else "directory"
+
+
+def deployment_persistence(path: str) -> str:
+    """Declared host persistence. ``none`` for an in-memory store; unrecognised values -> unknown."""
+    if path == ":memory:":
+        return "none"
+    value = (settings.relate_deployment_persistence or "").strip().lower()
+    return value if value in DEPLOYMENT_PERSISTENCE_VALUES else "unknown"
+
+
 async def status() -> dict[str, Any]:
-    """Health details for /health: engine, store location, persistence mode and counts."""
+    """Health details for /health.
+
+    ``file_backed`` only says Relate writes to disk at ``store_path``. ``deployment_persistence``
+    says whether the host keeps that disk across restarts, and is declared, not detected.
+    """
     path = store_path()
+    mode = storage_mode(path)
     info: dict[str, Any] = {
         "engine": ENGINE,
         "store_path": settings.relate_store_path,
-        "persistent": path != ":memory:",
-        "layout": "memory" if path == ":memory:" else ("file" if path.endswith(".rl") else "directory"),
+        "storage_mode": mode,
+        "file_backed": mode != "memory",
+        "deployment_persistence": deployment_persistence(path),
     }
     try:
         import relate
@@ -167,6 +191,8 @@ async def status() -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 — health must never raise
         info["up"] = False
         info["error"] = str(exc)
+    info["store_available"] = info["up"]
+    info["store_exists"] = path != ":memory:" and os.path.exists(path)
     info["store_bytes"] = _store_bytes(path)
     return info
 

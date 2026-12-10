@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     # Re-apply the synthetic Company Brain seed on boot. It is idempotent (MERGE on ids), so
     # decisions, facts and memories written at runtime are kept.
     relate_seed_on_startup: bool = True
+    # What the HOST does with the store file across restarts. The API cannot detect this, so it
+    # is declared by whoever deploys it: "volume" (Docker named volume or attached disk),
+    # "ephemeral" (e.g. Render free plan: filesystem reset on restart), or "unknown".
+    relate_deployment_persistence: str = "unknown"
     embeddings_enabled: bool = True
     database_ssl: bool = False
     database_ssl_insecure: bool = False

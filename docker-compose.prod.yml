@@ -70,6 +70,7 @@ services:
       # Relate is embedded in the API process; the store lives on the relate_data volume.
       # A Relate store accepts one writing process, so the API must run a single worker.
       RELATE_STORE_PATH: /data/relate/bhumi_company_brain.rl
+      RELATE_DEPLOYMENT_PERSISTENCE: volume
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS must be set to your Vercel URL}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

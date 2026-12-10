@@ -499,8 +499,10 @@ class BrainDecision(CamelModel):
 
 class BrainGraphStore(CamelModel):
     engine: str
-    persistent: bool
-    layout: str
+    storage_mode: str  # memory | file | directory
+    file_backed: bool
+    store_available: bool = False
+    deployment_persistence: str = "unknown"  # volume | ephemeral | unknown | none (declared)
     nodes: int | None = None
     relationships: int | None = None
     relate_version: str | None = None

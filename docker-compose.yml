@@ -60,6 +60,7 @@ services:
       S3_BUCKET: bhumi-documents
       # Relate is embedded in the API process; the store lives on the relate_data volume
       RELATE_STORE_PATH: /data/relate/bhumi_company_brain.rl
+      RELATE_DEPLOYMENT_PERSISTENCE: volume  # relate_data named volume survives `docker compose down` (not `down -v`)
       WEB_CONCURRENCY: "1"
       CORS_ORIGINS: http://localhost:3000
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}

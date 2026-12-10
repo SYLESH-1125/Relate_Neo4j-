@@ -28,9 +28,15 @@ function graphEngineLabel(brief: BrainBrief | null | undefined): string {
 function storeLine(brief: BrainBrief | null | undefined): string {
   const store = brief?.store;
   if (!store) return "Answers come only from graph relationships; without the graph they stop.";
-  const kind = store.persistent ? `persistent ${store.layout} store` : "in-memory store (not persistent)";
+  const kind = store.fileBacked ? `file-backed ${store.storageMode} store` : "in-memory store";
+  const host: Record<string, string> = {
+    volume: "host keeps it across restarts",
+    ephemeral: "host resets it on restart (re-seeded)",
+    none: "lost on restart",
+  };
+  const persistence = host[store.deploymentPersistence ?? ""] ?? "host persistence not declared";
   const size = store.nodes != null ? ` · ${store.nodes} nodes, ${store.relationships ?? 0} relationships` : "";
-  return `Relate ${store.relateVersion ?? ""} · ${kind}${size}`.replace("Relate  ·", "Relate ·");
+  return `Relate ${store.relateVersion ?? ""} · ${kind} · ${persistence}${size}`.replace("Relate  ·", "Relate ·");
 }
 
 export function CompanyBrainView() {

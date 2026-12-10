@@ -23,8 +23,12 @@ export interface BrainAnswer {
 
 export interface BrainGraphStore {
   engine: string;
-  persistent: boolean;
-  layout: "file" | "directory" | "memory" | string;
+  storageMode: "file" | "directory" | "memory" | string;
+  /** Relate writes to disk. Says nothing about whether the host keeps the disk. */
+  fileBacked: boolean;
+  storeAvailable?: boolean;
+  /** Declared by the deployment (RELATE_DEPLOYMENT_PERSISTENCE), not detected. */
+  deploymentPersistence?: "volume" | "ephemeral" | "unknown" | "none" | string;
   nodes?: number;
   relationships?: number;
   relateVersion?: string | null;

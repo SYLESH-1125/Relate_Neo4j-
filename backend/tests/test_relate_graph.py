@@ -52,16 +52,42 @@ async def _counts(brain) -> tuple[int, int]:
 
 # 1–2. initialization and health ------------------------------------------------------------
 
-async def test_store_initialises_as_persistent_file(store):
+async def test_store_initialises_as_file_backed(store):
     from app.infrastructure.graph.relate_client import ping, status
 
     assert await ping()
     info = await status()
     assert info["engine"] == "relate"
-    assert info["up"] is True
-    assert info["persistent"] is True
-    assert info["layout"] == "file"
-    assert Path(store).exists()
+    assert info["up"] is True and info["store_available"] is True
+    assert info["file_backed"] is True
+    assert info["storage_mode"] == "file"
+    assert info["deployment_persistence"] == "unknown"  # not declared -> not claimed
+    assert "persistent" not in info
+    assert Path(store).exists() and info["store_exists"] is True
+
+
+async def test_status_storage_modes(tmp_path):
+    from app.config import settings
+    from app.infrastructure.graph.relate_client import close_graph, status
+
+    try:
+        _use_store(str(tmp_path / "dirstore"))
+        object.__setattr__(settings, "relate_deployment_persistence", "volume")
+        info = await status()
+        assert info["storage_mode"] == "directory" and info["file_backed"] is True
+        assert info["deployment_persistence"] == "volume" and info["up"] is True
+
+        object.__setattr__(settings, "relate_deployment_persistence", "made-up")
+        assert (await status())["deployment_persistence"] == "unknown"
+
+        _use_store(":memory:")
+        object.__setattr__(settings, "relate_deployment_persistence", "volume")
+        info = await status()
+        assert info["storage_mode"] == "memory" and info["file_backed"] is False
+        assert info["deployment_persistence"] == "none" and info["store_exists"] is False
+    finally:
+        object.__setattr__(settings, "relate_deployment_persistence", "unknown")
+        close_graph()
 
 
 async def test_status_reports_down_when_store_is_locked(store):
@@ -73,7 +99,7 @@ async def test_status_reports_down_when_store_is_locked(store):
         with pytest.raises(GraphUnavailable):
             await run("RETURN 1 AS ok")
         info = await status()
-        assert info["up"] is False
+        assert info["up"] is False and info["store_available"] is False
         assert "locked" in info["error"]
     finally:
         holder.close()
@@ -428,7 +454,8 @@ async def test_health_reports_relate(api):
     client, *_ = api
     body = (await client.get("/health")).json()
     assert body["status"] == "ok" and body["graph"] == "relate"
-    assert body["graph_store"]["persistent"] is True and body["graph_store"]["nodes"] > 30
+    assert body["graph_store"]["file_backed"] is True and body["graph_store"]["nodes"] > 30
+    assert body["graph_store"]["store_available"] is True
 
 
 async def test_brain_requires_authentication(api):
@@ -459,8 +486,9 @@ async def test_brain_ask_and_record_over_api(api):
 
     brief = (await client.get("/api/brain/brief")).json()
     assert brief["graph"] == "relate"
-    assert brief["store"]["engine"] == "relate" and brief["store"]["persistent"] is True
-    assert brief["store"]["layout"] == "file" and brief["store"]["nodes"] > 30
+    assert brief["store"]["engine"] == "relate" and brief["store"]["fileBacked"] is True
+    assert brief["store"]["storageMode"] == "file" and brief["store"]["nodes"] > 30
+    assert brief["store"]["deploymentPersistence"] == "unknown"
     assert any(d["title"] == "Escalate ECL rake allocation to the Railway Board" for d in brief["recentDecisions"])
 
 

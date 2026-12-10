@@ -72,7 +72,7 @@ def cmd_info(_args) -> None:
         "engine": "relate",
         "relate_version": relate.__version__,
         "store_path": path,
-        "layout": "file" if path.endswith(".rl") else "directory",
+        "storage_mode": "file" if path.endswith(".rl") else "directory",
         "store_bytes": size,
         "labels": {row["label"]: row["total"] for row in labels},
         "relationships": {row["type"]: row["total"] for row in rels},
