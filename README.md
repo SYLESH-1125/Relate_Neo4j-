@@ -45,6 +45,10 @@ Mining departments run on institutional knowledge: who owns a project, why a dec
 | **Domain** | Coal ministry / CIL-style desk (synthetic, publishable dataset) |
 | **Built for** | Relate by Neo4j Hackathon |
 
+### Project selection and solution — graph explanation
+
+https://github.com/user-attachments/assets/dd6f5152-2daf-4cac-85ef-1a8b3001f1c5
+
 ---
 
 ## 2. Problem Statement
@@ -246,6 +250,12 @@ flowchart TB
 | **Accountability** | `Person`, `Project`, `Issue` | "Who owns this PQ?" is a **path**, not a keyword hit |
 | **Defensibility** | `Decision`, `Document`, `Fact` | Every published figure traces to a `pageRef` |
 | **Operations** | `Ticket`, `Chat`, `Memory` | Impact analysis and session memory for the agent |
+
+### Graph walkthroughs
+
+https://github.com/user-attachments/assets/ca29a866-e5f4-4e83-b60c-03b30973cb3e
+
+https://github.com/user-attachments/assets/639ddd1a-a7bd-4a29-9c16-66276066d638
 
 ### Dataset
 
