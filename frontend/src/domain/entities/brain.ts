@@ -19,6 +19,8 @@ export interface BrainAnswer {
   sources: BrainSource[];
   cypher: string;
   remembered: string[];
+  /** True only for in-browser preview fixtures: no graph was queried. */
+  preview?: boolean;
 }
 
 export interface BrainGraphStore {
@@ -44,10 +46,29 @@ export interface BrainBrief {
   recentDecisions: { title: string; decidedOn: string; summary: string }[];
 }
 
-export interface BrainFact {
+/** POST /api/brain/decisions: Decision -DECIDED_BY-> Person, -BASED_ON-> Document, -AFFECTS-> node. */
+export interface BrainDecisionInput {
   title: string;
   summary: string;
   decidedBy: string;
   basedOn: string;
   affects: string;
+}
+
+/** @deprecated use BrainDecisionInput — this shape always recorded a Decision. */
+export type BrainFact = BrainDecisionInput;
+
+/** POST /api/brain/facts: Fact -EXTRACTED_FROM-> an existing Document (id or exact name). */
+export interface BrainEvidenceFactInput {
+  statement: string;
+  document: string;
+  confidence: number;
+  pageRef: number;
+}
+
+export interface BrainWriteResult {
+  id: string;
+  kind: "Decision" | "Fact" | string;
+  title: string;
+  links?: string[];
 }

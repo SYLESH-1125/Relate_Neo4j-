@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Brain, GitBranch, Loader2, Waypoints } from "lucide-react";
-import { repositories } from "@/src/application/services/container";
+import { isLiveApi, repositories } from "@/src/application/services/container";
 import { useAsync } from "@/src/application/hooks/use-async";
 import type { BrainAnswer, BrainBrief } from "@/src/domain/entities/brain";
 import { PageHeader } from "../components/ui/page-header";
@@ -17,11 +17,14 @@ const PROMPTS = [
   "List entity aliases and duplicate names",
 ];
 
-const LIVE = !!process.env.NEXT_PUBLIC_API_URL;
+// Same switch the composition root uses: with no live API every brain call hits preview fixtures.
+const LIVE = isLiveApi;
 
 function graphEngineLabel(brief: BrainBrief | null | undefined): string {
   if (!brief) return "Graph";
-  return brief.graph === "relate" ? "Relate embedded graph" : brief.graph;
+  if (brief.graph === "relate") return "Relate embedded graph";
+  if (brief.graph === "preview") return "Preview fixtures (no graph)";
+  return brief.graph;
 }
 
 // Reported by the API from the store it actually opened (GET /api/brain/brief → store).
@@ -45,12 +48,18 @@ export function CompanyBrainView() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BrainAnswer | null>(null);
-  const [fact, setFact] = useState({
+  const [decision, setDecision] = useState({
     title: "",
     summary: "",
     decidedBy: "Ananya Rao",
     basedOn: "Validation SOP 2026",
     affects: "Legacy Record Digitisation",
+  });
+  const [fact, setFact] = useState({
+    statement: "",
+    document: "Jharia Status Note",
+    confidence: "0.9",
+    pageRef: "1",
   });
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -71,18 +80,41 @@ export function CompanyBrainView() {
     }
   }
 
-  async function recordFact(event: React.FormEvent) {
+  async function recordDecision(event: React.FormEvent) {
     event.preventDefault();
-    if (!fact.title.trim() || !fact.summary.trim()) return;
+    if (!decision.title.trim() || !decision.summary.trim()) return;
     setSaved(null);
     setError(null);
     try {
-      const created = await repositories.brain.record(fact);
-      setSaved(created.title);
-      setFact((current) => ({ ...current, title: "", summary: "" }));
+      const created = await repositories.brain.recordDecision(decision);
+      setSaved(`Decision ${created.id}: ${created.title}`);
+      setDecision((current) => ({ ...current, title: "", summary: "" }));
       brief.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not write the decision.");
+    }
+  }
+
+  async function recordFact(event: React.FormEvent) {
+    event.preventDefault();
+    const confidence = Number(fact.confidence);
+    const pageRef = Number(fact.pageRef);
+    if (!fact.statement.trim() || !fact.document.trim()) return;
+    if (!(confidence >= 0 && confidence <= 1) || !Number.isInteger(pageRef) || pageRef < 1) {
+      setError("Confidence must be between 0 and 1 and the page a whole number from 1.");
+      return;
+    }
+    setSaved(null);
+    setError(null);
+    try {
+      const created = await repositories.brain.recordFact({
+        statement: fact.statement.trim(), document: fact.document.trim(), confidence, pageRef,
+      });
+      setSaved(`Fact ${created.id} EXTRACTED_FROM ${fact.document.trim()}`);
+      setFact((current) => ({ ...current, statement: "" }));
+      brief.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not write the fact.");
     }
   }
 
@@ -112,7 +144,7 @@ export function CompanyBrainView() {
               "rounded-full px-3 py-1 text-[11px] font-semibold",
               LIVE ? "bg-[#123044] text-[#5eead4]" : "bg-white/10 text-white/70",
             )}>
-              {LIVE ? "Live graph" : "Preview — set NEXT_PUBLIC_API_URL"}
+              {LIVE ? "Live API" : "Preview fixtures — no graph connected"}
             </span>
           </div>
 
@@ -179,6 +211,11 @@ export function CompanyBrainView() {
         {result ? (
           <section className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
             <article className="rounded-2xl border border-hairline bg-surface-card p-5">
+              {result.preview ? (
+                <p className="mb-2 rounded-lg border border-[#f5d48a] bg-[#fff8e6] px-3 py-2 text-[12px] text-[#7a5200]">
+                  Preview fixture: no Relate graph was queried. Connect the API to get graph answers with relationship paths and Cypher.
+                </p>
+              ) : null}
               <p className="text-[11px] font-semibold tracking-[0.14em] text-primary-500 uppercase">
                 {result.tool ? `${result.tool} · ${result.intent}` : result.intent}
               </p>
@@ -240,19 +277,38 @@ export function CompanyBrainView() {
             </ul>
           </article>
 
-          <form onSubmit={recordFact} className="rounded-2xl border border-hairline bg-surface-card p-5">
-            <h2 className="text-[15px] font-semibold text-ink-0">Write a decision into the graph</h2>
-            <p className="mt-1 text-[12.5px] text-muted">New decisions are merged into the Relate store, so the next answer — and the next restart — sees them.</p>
-            <div className="mt-3 grid gap-2">
-              <input value={fact.title} onChange={(event) => setFact({ ...fact, title: event.target.value })} placeholder="Decision title" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
-              <textarea value={fact.summary} onChange={(event) => setFact({ ...fact, summary: event.target.value })} placeholder="What was decided" rows={3} className="rounded-lg border border-hairline px-3 py-2 text-[13px]" />
-              <input value={fact.decidedBy} onChange={(event) => setFact({ ...fact, decidedBy: event.target.value })} placeholder="Decided by" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
-              <input value={fact.basedOn} onChange={(event) => setFact({ ...fact, basedOn: event.target.value })} placeholder="Source document" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
-              <input value={fact.affects} onChange={(event) => setFact({ ...fact, affects: event.target.value })} placeholder="Affects" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
-              <button type="submit" className="h-10 rounded-lg bg-primary-600 text-[13px] font-semibold text-white">Record decision</button>
-              {saved ? <p className="text-[12.5px] text-success">Recorded: {saved}</p> : null}
-            </div>
-          </form>
+          <div className="grid gap-4">
+            <form onSubmit={recordDecision} className="rounded-2xl border border-hairline bg-surface-card p-5">
+              <h2 className="text-[15px] font-semibold text-ink-0">Record a decision</h2>
+              <p className="mt-1 text-[12.5px] text-muted">
+                Writes Decision -DECIDED_BY-&gt; Person, -BASED_ON-&gt; Document and -AFFECTS-&gt; the named node into the Relate store.
+                Whether it survives a restart depends on the host keeping the store file (see the store line above).
+              </p>
+              <div className="mt-3 grid gap-2">
+                <input value={decision.title} onChange={(event) => setDecision({ ...decision, title: event.target.value })} placeholder="Decision title" aria-label="Decision title" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                <textarea value={decision.summary} onChange={(event) => setDecision({ ...decision, summary: event.target.value })} placeholder="What was decided" aria-label="What was decided" rows={3} className="rounded-lg border border-hairline px-3 py-2 text-[13px]" />
+                <input value={decision.decidedBy} onChange={(event) => setDecision({ ...decision, decidedBy: event.target.value })} placeholder="Decided by (person)" aria-label="Decided by" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                <input value={decision.basedOn} onChange={(event) => setDecision({ ...decision, basedOn: event.target.value })} placeholder="Based on (document)" aria-label="Based on document" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                <input value={decision.affects} onChange={(event) => setDecision({ ...decision, affects: event.target.value })} placeholder="Affects (project, mine, …)" aria-label="Affects" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                <button type="submit" className="h-10 rounded-lg bg-primary-600 text-[13px] font-semibold text-white">Record decision</button>
+              </div>
+            </form>
+
+            <form onSubmit={recordFact} className="rounded-2xl border border-hairline bg-surface-card p-5">
+              <h2 className="text-[15px] font-semibold text-ink-0">Record a fact</h2>
+              <p className="mt-1 text-[12.5px] text-muted">Writes Fact -EXTRACTED_FROM-&gt; Document. The document must already be in the graph.</p>
+              <div className="mt-3 grid gap-2">
+                <textarea value={fact.statement} onChange={(event) => setFact({ ...fact, statement: event.target.value })} placeholder="Fact statement" aria-label="Fact statement" rows={2} className="rounded-lg border border-hairline px-3 py-2 text-[13px]" />
+                <input value={fact.document} onChange={(event) => setFact({ ...fact, document: event.target.value })} placeholder="Source document (id or exact name)" aria-label="Source document" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input value={fact.confidence} onChange={(event) => setFact({ ...fact, confidence: event.target.value })} inputMode="decimal" placeholder="Confidence 0–1" aria-label="Confidence" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                  <input value={fact.pageRef} onChange={(event) => setFact({ ...fact, pageRef: event.target.value })} inputMode="numeric" placeholder="Page" aria-label="Page" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
+                </div>
+                <button type="submit" className="h-10 rounded-lg bg-primary-600 text-[13px] font-semibold text-white">Record fact</button>
+              </div>
+            </form>
+            {saved ? <p className="text-[12.5px] text-success">Recorded: {saved}</p> : null}
+          </div>
         </section>
 
         {brief.data?.recentDecisions?.length ? (

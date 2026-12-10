@@ -1,7 +1,6 @@
 import type { ChatMessage } from "@/src/domain/entities/query";
 import type { DashboardSnapshot } from "@/src/domain/entities/analytics";
 import type { KnowledgeGraph } from "@/src/domain/entities/graph";
-import type { BrainAnswer, BrainBrief } from "@/src/domain/entities/brain";
 import type { ReportDocument } from "@/src/domain/entities/report";
 
 export function isEmptyArray<T>(value: T[] | null | undefined): boolean {
@@ -14,11 +13,6 @@ export function isEmptyGraph(graph: KnowledgeGraph): boolean {
 
 export function isEmptyDashboard(snapshot: DashboardSnapshot): boolean {
   return isEmptyArray(snapshot.kpis) && isEmptyArray(snapshot.timeSeries);
-}
-
-export function isEmptyBrainBrief(brief: BrainBrief): boolean {
-  const countTotal = Object.values(brief.counts ?? {}).reduce((sum, n) => sum + (n ?? 0), 0);
-  return countTotal === 0 && isEmptyArray(brief.centralPeople) && isEmptyArray(brief.recentDecisions);
 }
 
 const WEAK_ANSWER_MARKERS = [
@@ -43,11 +37,6 @@ export function isWeakAssistantText(content: string | undefined | null): boolean
 
 export function isWeakChatMessage(message: ChatMessage): boolean {
   return isWeakAssistantText(message.content);
-}
-
-export function isWeakBrainAnswer(answer: BrainAnswer): boolean {
-  if (isWeakAssistantText(answer.answer)) return true;
-  return isEmptyArray(answer.path) && isEmptyArray(answer.sources) && answer.intent !== "preview";
 }
 
 export function isEmptyReportDocument(doc: ReportDocument): boolean {

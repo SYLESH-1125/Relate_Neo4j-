@@ -17,7 +17,9 @@ import type { Integration } from "../entities/integration";
 import type { AppNotification } from "../entities/notification";
 import type { HelpResource, FaqItem } from "../entities/help";
 import type { KnowledgeGraph } from "../entities/graph";
-import type { BrainAnswer, BrainBrief, BrainFact } from "../entities/brain";
+import type {
+  BrainAnswer, BrainBrief, BrainDecisionInput, BrainEvidenceFactInput, BrainWriteResult,
+} from "../entities/brain";
 
 export interface AuthRepository {
   signIn(credentials: Credentials): Promise<Session>;
@@ -118,7 +120,8 @@ export interface GraphRepository {
 export interface BrainRepository {
   brief(): Promise<BrainBrief>;
   ask(question: string): Promise<BrainAnswer>;
-  record(fact: BrainFact): Promise<{ id: string; title: string }>;
+  recordDecision(decision: BrainDecisionInput): Promise<BrainWriteResult>;
+  recordFact(fact: BrainEvidenceFactInput): Promise<BrainWriteResult>;
 }
 
 export interface Transcription {

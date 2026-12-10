@@ -477,12 +477,16 @@ async def test_brain_ask_and_record_over_api(api):
     body = resp.json()
     assert body["tool"] == "issue_investigation" and body["path"] and "MATCH (i:Issue)" in body["cypher"]
 
-    resp = await client.post("/api/brain/facts", json={
+    resp = await client.post("/api/brain/decisions", json={
         "title": "Escalate ECL rake allocation to the Railway Board",
         "summary": "API test", "decidedBy": "Vikram Sethi",
         "basedOn": "Parliamentary Question Log", "affects": "House Question Turnaround",
     })
     assert resp.status_code == 201, resp.text
+    created = resp.json()
+    assert created["kind"] == "Decision" and set(created["links"]) == {"DECIDED_BY", "BASED_ON", "AFFECTS"}
+    rows = await brain_rows(client, created["id"])
+    assert rows[0]["person"] == "Vikram Sethi" and rows[0]["affectsId"] == "proj-house"
 
     brief = (await client.get("/api/brain/brief")).json()
     assert brief["graph"] == "relate"
@@ -490,6 +494,79 @@ async def test_brain_ask_and_record_over_api(api):
     assert brief["store"]["storageMode"] == "file" and brief["store"]["nodes"] > 30
     assert brief["store"]["deploymentPersistence"] == "unknown"
     assert any(d["title"] == "Escalate ECL rake allocation to the Railway Board" for d in brief["recentDecisions"])
+
+
+async def brain_rows(_client, decision_id):
+    from app.infrastructure.graph import company_brain
+
+    return await company_brain.run(company_brain.DECISION_BY_ID, {"id": decision_id})
+
+
+async def test_fact_endpoint_writes_fact_extracted_from_document(api, brain):
+    client, app, dep, user = api
+    app.dependency_overrides[dep] = user
+    resp = await client.post("/api/brain/facts", json={
+        "statement": "Gevra dispatch recovered to plan in week 32.",
+        "document": "Q1 Production Annexure", "confidence": 0.8, "pageRef": 7,
+    })
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["kind"] == "Fact" and body["links"] == ["EXTRACTED_FROM"]
+    assert "Deprecation" not in resp.headers
+    rows = await brain.run(
+        "MATCH (f:Fact {id: $id})-[:EXTRACTED_FROM]->(d:Document) "
+        "RETURN f.statement AS s, f.confidence AS c, f.pageRef AS p, d.id AS doc",
+        {"id": body["id"]},
+    )
+    assert rows == [{"s": "Gevra dispatch recovered to plan in week 32.", "c": 0.8, "p": 7, "doc": "doc-q1-annexure"}]
+    # no Decision was created by a fact write
+    assert (await brain.run("MATCH (d:Decision {id: $id}) RETURN d", {"id": body["id"]})) == []
+
+    by_id = await client.post("/api/brain/facts", json={
+        "statement": "Second fact by document id.", "document": "doc-jharia-note", "confidence": 1, "pageRef": 1,
+    })
+    assert by_id.status_code == 201, by_id.text
+
+
+async def test_fact_endpoint_rejects_unknown_document_and_bad_values(api, brain):
+    client, app, dep, user = api
+    app.dependency_overrides[dep] = user
+    before = await _counts(brain)
+    resp = await client.post("/api/brain/facts", json={
+        "statement": "Orphan fact.", "document": "No Such Document", "confidence": 0.5, "pageRef": 1,
+    })
+    assert resp.status_code == 404 and "No Document" in resp.json()["detail"]
+    for bad in ({"confidence": 1.5, "pageRef": 1}, {"confidence": 0.5, "pageRef": 0}):
+        resp = await client.post("/api/brain/facts", json={"statement": "x", "document": "Jharia Status Note", **bad})
+        assert resp.status_code == 422, bad
+    resp = await client.post("/api/brain/decisions", json={"title": "", "summary": "s", "decidedBy": "a", "basedOn": "b", "affects": "c"})
+    assert resp.status_code == 422
+    assert await _counts(brain) == before  # nothing written by rejected requests
+
+
+async def test_legacy_facts_endpoint_still_records_a_decision(api, brain):
+    client, app, dep, user = api
+    app.dependency_overrides[dep] = user
+    resp = await client.post("/api/brain/facts", json={
+        "title": "Legacy client decision", "summary": "Old payload shape",
+        "decidedBy": "Ananya Rao", "basedOn": "Validation SOP 2026", "affects": "Legacy Record Digitisation",
+    })
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["id"].startswith("dec-") and body["title"] == "Legacy client decision" and body["kind"] == "Decision"
+    assert resp.headers.get("Deprecation") == "true"
+    rows = await brain_rows(client, body["id"])
+    assert rows[0]["person"] == "Ananya Rao" and rows[0]["affectsId"] == "proj-digitisation"
+
+
+async def test_write_endpoints_require_authentication(api):
+    client, *_ = api
+    for path, body in (
+        ("/api/brain/decisions", {"title": "t", "summary": "s", "decidedBy": "a", "basedOn": "b", "affects": "c"}),
+        ("/api/brain/facts", {"statement": "s", "document": "d", "confidence": 0.5, "pageRef": 1}),
+    ):
+        assert (await client.post(path, json=body)).status_code == 401
+    assert (await client.get("/api/brain/brief")).status_code == 401
 
 
 async def test_brain_returns_503_when_store_unavailable(api, store):
@@ -503,6 +580,12 @@ async def test_brain_returns_503_when_store_unavailable(api, store):
         resp = await client.post("/api/brain/ask", json={"question": "What knowledge gaps exist?"})
         assert resp.status_code == 503
         assert "Relate" in resp.json()["detail"]
+        for path, body in (
+            ("/api/brain/decisions", {"title": "t", "summary": "s", "decidedBy": "a", "basedOn": "b", "affects": "c"}),
+            ("/api/brain/facts", {"statement": "s", "document": "Jharia Status Note", "confidence": 0.5, "pageRef": 1}),
+        ):
+            assert (await client.post(path, json=body)).status_code == 503, path
+        assert (await client.get("/api/brain/brief")).status_code == 503
         health = (await client.get("/health")).json()
         assert health["status"] == "degraded" and health["graph"] == "down"
     finally:

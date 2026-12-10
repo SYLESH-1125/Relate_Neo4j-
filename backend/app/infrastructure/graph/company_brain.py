@@ -541,6 +541,23 @@ async def record_decision(decision_id: str, title: str, summary: str, decided_on
     )
 
 
+FIND_DOCUMENT = """
+MATCH (doc:Document)
+WHERE doc.id = $ref OR doc.name = $ref
+RETURN doc.id AS id, doc.name AS name
+ORDER BY CASE WHEN doc.id = $ref THEN 0 ELSE 1 END
+LIMIT 1
+"""
+
+
+async def find_document(ref: str) -> dict[str, str] | None:
+    """A Document already in the graph, by id or exact name; None if there is none."""
+    rows = await run(FIND_DOCUMENT, {"ref": ref})
+    if not rows or not rows[0].get("id"):
+        return None
+    return {"id": str(rows[0]["id"]), "name": str(rows[0].get("name") or rows[0]["id"])}
+
+
 def _slug(value: str) -> str:
     cleaned = "".join(ch.lower() if ch.isalnum() else "-" for ch in value)
     return "-".join(part for part in cleaned.split("-") if part)[:48] or "node"

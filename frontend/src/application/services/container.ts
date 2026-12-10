@@ -7,6 +7,9 @@ const USE_LIVE_API = process.env.NEXT_PUBLIC_DEMO_MODE === "false" && !!process.
 const MOCK_WHEN_EMPTY = process.env.NEXT_PUBLIC_MOCK_EMPTY_FALLBACK !== "false";
 const impl = USE_LIVE_API ? (MOCK_WHEN_EMPTY ? hybrid : api) : mock;
 
+/** True when repositories talk to the API. False means in-browser preview fixtures. */
+export const isLiveApi = USE_LIVE_API;
+
 // single composition root — swap these bindings to move off the live API
 export const repositories = {
   auth: impl.authRepository,

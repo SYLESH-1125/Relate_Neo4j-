@@ -517,9 +517,29 @@ class BrainBrief(CamelModel):
     recent_decisions: list[BrainDecision]
 
 
-class BrainFactIn(CamelModel):
+class BrainDecisionIn(CamelModel):
+    """A Decision: (Decision)-[:DECIDED_BY]->(Person), -[:BASED_ON]->(Document), -[:AFFECTS]->(node)."""
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=2000)
+    decided_by: str = Field(min_length=1, max_length=120)
+    based_on: str = Field(min_length=1, max_length=200)
+    affects: str = Field(min_length=1, max_length=200)
+
+
+# Backward-compatible name: POST /api/brain/facts used to take this shape and record a Decision.
+BrainFactIn = BrainDecisionIn
+
+
+class BrainEvidenceFactIn(CamelModel):
+    """A Fact extracted from a Document already in the graph: (Fact)-[:EXTRACTED_FROM]->(Document)."""
+    statement: str = Field(min_length=1, max_length=1000)
+    document: str = Field(min_length=1, max_length=200, description="Document id or exact name")
+    confidence: float = Field(ge=0.0, le=1.0)
+    page_ref: int = Field(ge=1)
+
+
+class BrainWriteOut(CamelModel):
+    id: str
+    kind: str
     title: str
-    summary: str
-    decided_by: str
-    based_on: str
-    affects: str
+    links: list[str] = []

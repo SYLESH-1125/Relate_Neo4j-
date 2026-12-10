@@ -22,7 +22,7 @@ import type { Integration } from "@/src/domain/entities/integration";
 import type { AppNotification } from "@/src/domain/entities/notification";
 import type { FaqItem, HelpResource } from "@/src/domain/entities/help";
 import type { KnowledgeGraph } from "@/src/domain/entities/graph";
-import type { BrainAnswer, BrainBrief, BrainFact } from "@/src/domain/entities/brain";
+import type { BrainBrief } from "@/src/domain/entities/brain";
 import { answerQuestion, computeTerms, computeClusters, assembleReport } from "@/src/infrastructure/engine/knowledge-engine";
 import { demoBrainAnswer } from "@/src/infrastructure/engine/demo-brain-answer";
 
@@ -637,6 +637,10 @@ function buildGraph(): KnowledgeGraph {
 
 export const graphRepository: GraphRepository = { knowledgeGraph: () => ok(buildGraph()) };
 
+const PREVIEW_WRITE_REFUSED =
+  "Preview mode: no Relate graph is connected, so nothing was written. Set NEXT_PUBLIC_DEMO_MODE=false and NEXT_PUBLIC_API_URL to use the live API.";
+
+// Preview fixture, shown only when no API is configured. Labelled "preview" in the UI.
 const previewBrief: BrainBrief = {
   graph: "preview",
   counts: { Person: 5, Team: 5, Project: 4, Document: 4, Decision: 3, Ticket: 2, Chat: 1 },
@@ -656,7 +660,9 @@ const previewBrief: BrainBrief = {
 export const brainRepository: BrainRepository = {
   brief: () => ok(previewBrief),
   ask: (question) => ok(demoBrainAnswer(question)),
-  record: (fact: BrainFact) => ok({ id: nextId("fact"), title: fact.title }),
+  // Preview mode has no graph: refuse writes instead of pretending they were stored.
+  recordDecision: () => Promise.reject(new Error(PREVIEW_WRITE_REFUSED)),
+  recordFact: () => Promise.reject(new Error(PREVIEW_WRITE_REFUSED)),
 };
 
 // ── Voice ─────────────────────────────────────────────────────────────────────

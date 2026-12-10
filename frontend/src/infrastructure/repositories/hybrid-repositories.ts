@@ -7,12 +7,9 @@ import type {
 import * as api from "./api-repositories";
 import * as mock from "./mock-repositories";
 import {
-  isEmptyArray,
-  isEmptyBrainBrief,
   isEmptyDashboard,
   isEmptyGraph,
   isEmptyReportDocument,
-  isWeakBrainAnswer,
   isWeakChatMessage,
   preferLive,
   withArrayFallback,
@@ -157,20 +154,9 @@ export const graphRepository: GraphRepository = {
     ),
 };
 
-export const brainRepository: BrainRepository = {
-  brief: () =>
-    withValueFallback(() => api.brainRepository.brief(), () => mock.brainRepository.brief(), isEmptyBrainBrief),
-  ask: async (question) => {
-    try {
-      const answer = await api.brainRepository.ask(question);
-      if (isWeakBrainAnswer(answer)) return mock.brainRepository.ask(question);
-      return answer;
-    } catch {
-      return mock.brainRepository.ask(question);
-    }
-  },
-  record: (fact) => preferLive(() => api.brainRepository.record(fact), () => mock.brainRepository.record(fact)),
-};
+// The Company Brain never falls back to fixtures against a live API: an answer must come from
+// the Relate graph or surface the API's error (503 when the store is unavailable).
+export const brainRepository: BrainRepository = api.brainRepository;
 
 export const voiceRepository: VoiceRepository = {
   transcribe: (audio, languageCode) =>

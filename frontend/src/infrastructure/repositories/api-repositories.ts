@@ -10,7 +10,7 @@ import type { ChatMessage, ChatThread } from "@/src/domain/entities/query";
 import type { DashboardSnapshot } from "@/src/domain/entities/analytics";
 import type { ValidationRecord } from "@/src/domain/entities/validation";
 import type { KnowledgeGraph } from "@/src/domain/entities/graph";
-import type { BrainAnswer, BrainBrief } from "@/src/domain/entities/brain";
+import type { BrainAnswer, BrainBrief, BrainWriteResult } from "@/src/domain/entities/brain";
 
 const SESSION_KEY = "bhumi.session";
 
@@ -136,7 +136,8 @@ export const graphRepository: GraphRepository = {
 export const brainRepository: BrainRepository = {
   brief: () => apiClient.get<BrainBrief>("/api/brain/brief"),
   ask: (question) => apiClient.post<BrainAnswer>("/api/brain/ask", { question }, LLM_TIMEOUT_MS),
-  record: (fact) => apiClient.post("/api/brain/facts", fact),
+  recordDecision: (decision) => apiClient.post<BrainWriteResult>("/api/brain/decisions", decision),
+  recordFact: (fact) => apiClient.post<BrainWriteResult>("/api/brain/facts", fact),
 };
 
 export const voiceRepository: VoiceRepository = {
