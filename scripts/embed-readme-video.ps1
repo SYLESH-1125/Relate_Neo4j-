@@ -1,7 +1,7 @@
 # Uploads the demo MP4 to GitHub user-attachments and patches README for inline playback.
 # Prerequisite: gh auth login
 $ErrorActionPreference = "Stop"
-$repo = "SYLESH-1125/FalkorDB_dynamite"
+$repo = "SYLESH-1125/Relate_Neo4j-"
 $video = Join-Path $PSScriptRoot "..\docs\demo\project-selection-graph-solution-readme.mp4"
 if (-not (Test-Path $video)) {
   $video = Join-Path $PSScriptRoot "..\docs\demo\project-selection-graph-solution.mp4"
@@ -22,8 +22,8 @@ if (-not $url) {
 }
 
 $readme = Join-Path $PSScriptRoot "..\README.md"
-$cdn = "https://cdn.jsdelivr.net/gh/SYLESH-1125/FalkorDB_dynamite@main/docs/demo/project-selection-graph-solution-readme.mp4"
+$cdn = "https://cdn.jsdelivr.net/gh/SYLESH-1125/Relate_Neo4j-@main/docs/demo/project-selection-graph-solution-readme.mp4"
 (Get-Content $readme -Raw) -replace $cdn, $url | Set-Content $readme -NoNewline
 Write-Host "Updated README.md:"
 Write-Host $url
-Write-Host "Commit and push README.md to FalkorDB_dynamite."
+Write-Host "Commit and push README.md to Relate_Neo4j-."

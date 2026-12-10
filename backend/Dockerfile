@@ -26,6 +26,9 @@ RUN chmod +x /app/docker-entrypoint.sh \
     && chown -R appuser:appuser /app /home/appuser
 USER appuser
 
+# Embedded Relate store; mount a volume here so the graph survives container replacement
+VOLUME ["/data/relate"]
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

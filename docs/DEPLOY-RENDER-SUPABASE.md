@@ -14,7 +14,7 @@ That host is often **IPv6-only**. **Render cannot reach it** → `OSError: [Errn
 
 ## Correct `DATABASE_URL` on Render
 
-1. Supabase project **falkor** → **Connect** (top).
+1. Your Supabase project → **Connect** (top).
 2. **Connection pooling** (or **Pooler** tab).
 3. **Session mode** · port **5432**.
 4. Copy the URI. It looks like:
@@ -57,5 +57,18 @@ Session mode on **5432** is preferred (migrations + app).
 
 1. **Save** environment.
 2. **Manual Deploy** → latest commit.
-3. Logs should show: `FalkorDB ready at 127.0.0.1:6379`
-4. Open `/health` → `"graph":"falkordb"`.
+3. Logs should show uvicorn starting; there is no separate graph server — Relate is embedded in the API.
+4. Open `/health` → `"graph":"relate"` and a `graph_store` object with the store path and node counts.
+
+## Relate store on Render
+
+The Company Brain graph is an embedded Relate store at `RELATE_STORE_PATH`
+(`/data/relate/bhumi_company_brain.rl` in `render.yaml`).
+
+- **Free plan:** Render free web services have no persistent disk. The store is rebuilt from the
+  idempotent seed on every deploy or restart, so decisions and memories recorded at runtime are
+  lost. Fine for a demo, not for real use.
+- **Persistent:** use a paid plan and uncomment the `disk:` block in `render.yaml`
+  (`mountPath: /data/relate`). Keep `WEB_CONCURRENCY=1`: a Relate store accepts one writing process.
+- `/health` → `graph_store.persistent` only says the store is file-backed; whether the file survives
+  a restart depends on the disk above.

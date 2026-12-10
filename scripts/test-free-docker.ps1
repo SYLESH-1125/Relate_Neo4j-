@@ -1,7 +1,7 @@
 # Smoke-test Dockerfile.free when Docker Desktop is running.
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$backend = Join-Path $root "FalkorDB_dynamite\backend"
+$backend = Join-Path $root "Relate_Neo4j-\backend"
 if (-not (Test-Path $backend)) { $backend = Join-Path $PSScriptRoot "..\backend" }
 Set-Location $backend
 

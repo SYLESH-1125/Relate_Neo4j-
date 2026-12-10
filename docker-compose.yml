@@ -47,20 +47,6 @@ services:
       exit 0"
     restart: "no"
 
-  falkordb:
-    image: falkordb/falkordb:latest
-    container_name: bhumi-falkordb
-    ports:
-      - "6379:6379"
-      - "3000:3000"
-    volumes:
-      - falkordb_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   backend:
     build: ./backend
     container_name: bhumi-backend
@@ -72,9 +58,9 @@ services:
       S3_ACCESS_KEY: bhumi_minio
       S3_SECRET_KEY: bhumi_minio_pw
       S3_BUCKET: bhumi-documents
-      FALKORDB_HOST: falkordb
-      FALKORDB_PORT: "6379"
-      FALKORDB_GRAPH: bhumi_company_brain
+      # Relate is embedded in the API process; the store lives on the relate_data volume
+      RELATE_STORE_PATH: /data/relate/bhumi_company_brain.rl
+      WEB_CONCURRENCY: "1"
       CORS_ORIGINS: http://localhost:3000
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
@@ -96,10 +82,9 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-      falkordb:
-        condition: service_healthy
     volumes:
       - ./backend:/app
+      - relate_data:/data/relate
       - hf_cache:/home/appuser/.cache/huggingface
     # dev overrides the production entrypoint to get hot-reload against the bind-mounted source
     user: root
@@ -109,5 +94,5 @@ services:
 volumes:
   pgdata:
   minio_data:
-  falkordb_data:
+  relate_data:
   hf_cache:

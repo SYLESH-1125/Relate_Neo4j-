@@ -1,6 +1,11 @@
-# Free deploy of Company Brain.
+# Deploy of the BHUMI API with the Company Brain graph embedded via Relate.
 # Frontend: Vercel, root directory `frontend`.
-# This file: one Render free web service. FalkorDB runs inside that container.
+# This file: one Render web service. Relate runs inside the API process (no graph server).
+#
+# Persistence: Render's free plan has no persistent disk, so on `plan: free` the Relate store
+# is rebuilt from the idempotent seed on every deploy/restart and runtime writes (recorded
+# decisions, memories) are lost. To keep the graph, switch to a paid plan and uncomment the
+# `disk:` block below; RELATE_STORE_PATH already points inside its mount path.
 # Postgres: a free Supabase project. Paste its direct (port 5432) connection string.
 #
 # Render Dashboard → New → Blueprint → this repo.
@@ -16,6 +21,10 @@ services:
     dockerfilePath: ./Dockerfile.free
     dockerContext: .
     healthCheckPath: /health
+    # disk:                     # paid plans only
+    #   name: relate-store
+    #   mountPath: /data/relate
+    #   sizeGB: 1
     envVars:
       - key: DATABASE_URL
         sync: false # Session pooler: postgresql://postgres.<ref>@aws-0-....pooler.supabase.com:5432/postgres
@@ -25,12 +34,8 @@ services:
         value: "true"
       - key: EMBEDDINGS_ENABLED
         value: "0"
-      - key: FALKORDB_HOST
-        value: 127.0.0.1
-      - key: FALKORDB_PORT
-        value: "6379"
-      - key: FALKORDB_GRAPH
-        value: bhumi_company_brain
+      - key: RELATE_STORE_PATH
+        value: /data/relate/bhumi_company_brain.rl
       - key: S3_ENDPOINT_URL
         value: http://127.0.0.1:9000
       - key: S3_ACCESS_KEY

@@ -16,3 +16,5 @@ env/
 uploads/
 tmp/
 temp/
+data/
+*.rl
