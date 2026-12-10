@@ -6,9 +6,9 @@ export type GraphFlowStory = {
 };
 
 const DEFAULT: GraphFlowStory = {
-  track: "Graph Hacks · FalkorDB",
+  track: "Company Brain · Relate",
   ask: "Your question becomes a node in the company graph.",
-  walk: "FalkorDB walks OWNS → KNOWS → DECIDED_BY edges in milliseconds.",
+  walk: "Relate walks OWNS → KNOWS → DECIDED_BY edges inside the API process.",
   prove: "Every screen shows the path — not a black-box paragraph.",
 };
 
@@ -27,7 +27,7 @@ const BY_PREFIX: { prefix: string; story: GraphFlowStory }[] = [
     story: {
       track: "Knowledge Graph",
       ask: "How do mines, people, and documents connect?",
-      walk: "Force layout renders live FalkorDB nodes and relationships.",
+      walk: "Force layout renders live Relate nodes and relationships.",
       prove: "Click any node — neighbours and edge types are the ground truth.",
     },
   },
@@ -46,7 +46,7 @@ const BY_PREFIX: { prefix: string; story: GraphFlowStory }[] = [
       track: "Reports",
       ask: "Template asks for subsidiary KPIs and annexures.",
       walk: "Figures pull from validated fields wired into the graph.",
-      prove: "Published numbers stay tied to source documents in FalkorDB.",
+      prove: "Published numbers stay tied to source documents in the Relate graph.",
     },
   },
   {

@@ -41,7 +41,7 @@ const MODULES: Module[] = [
     icon: Share2,
     tint: "bg-tint-red text-danger",
     title: "Company Brain",
-    body: "People, teams, projects, documents, and decisions in FalkorDB. Ask a question and read the path that produced the answer.",
+    body: "People, teams, projects, documents, and decisions in an embedded Relate graph. Ask a question and read the path that produced the answer.",
     href: "/brain",
   },
   {

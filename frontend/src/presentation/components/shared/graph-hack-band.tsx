@@ -4,7 +4,7 @@ import { GraphAmbient } from "./graph-ambient";
 
 const STEPS = [
   { title: "Ingest", detail: "PDFs, tickets, and chats become nodes — not orphaned files." },
-  { title: "Link", detail: "FalkorDB connects Person → Project → Decision → Document." },
+  { title: "Link", detail: "Relate connects Person → Project → Decision → Document." },
   { title: "Traverse", detail: "The agent walks the graph instead of guessing from vectors alone." },
   { title: "Defend", detail: "Every answer shows the path — ready for audit and parliament." },
 ];
@@ -15,7 +15,7 @@ export function GraphHackBand() {
       <GraphAmbient variant="subtle" />
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <p className="text-center text-[11px] font-semibold tracking-[0.18em] text-primary-600 uppercase">
-          Graph Hacks · Track 03 · Why FalkorDB wins
+          Company Brain · Why a graph, embedded with Relate
         </p>
         <h2 className="display-md mx-auto mt-3 max-w-3xl text-center text-ink-0">
           Vectors find text. Graphs explain who owns the answer.

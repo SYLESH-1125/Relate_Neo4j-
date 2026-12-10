@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     template: "%s · BHUMI",
   },
   description:
-    "Company Brain for the ministry — people, teams, projects, documents, and decisions in one FalkorDB graph.",
+    "Company Brain for the ministry — people, teams, projects, documents, and decisions in one embedded Relate graph.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

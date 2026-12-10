@@ -56,28 +56,21 @@ export function HelpView() {
 
       <div className="space-y-5 p-4 sm:p-6 lg:p-8">
         <Card>
-          <CardHeader title="About this deployment" description="Graph Hacks · Company Brain · FalkorDB" />
+          <CardHeader title="About this deployment" description="Company Brain · embedded Relate graph" />
           <CardBody className="space-y-2 text-[13.5px] text-body">
             <p>
-              <span className="font-semibold text-ink-0">Web app:</span>{" "}
-              <a
-                href="https://falkordb-bhumi-dynamite.vercel.app/"
-                className="text-primary-600 hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                falkordb-bhumi-dynamite.vercel.app
-              </a>
+              <span className="font-semibold text-ink-0">Graph engine:</span> Relate, embedded in the API process. The
+              API&apos;s <code>/health</code> endpoint reports the store location, persistence mode and node counts.
             </p>
             <p>
-              <span className="font-semibold text-ink-0">API:</span>{" "}
+              <span className="font-semibold text-ink-0">Source and setup:</span>{" "}
               <a
-                href="https://bhumi-company-brain.onrender.com"
+                href="https://github.com/SYLESH-1125/Relate_Neo4j-"
                 className="text-primary-600 hover:underline"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                bhumi-company-brain.onrender.com
+                github.com/SYLESH-1125/Relate_Neo4j-
               </a>
             </p>
             <p className="text-[12.5px] text-muted">

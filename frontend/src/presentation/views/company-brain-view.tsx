@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Brain, GitBranch, Loader2, Waypoints } from "lucide-react";
 import { repositories } from "@/src/application/services/container";
 import { useAsync } from "@/src/application/hooks/use-async";
-import type { BrainAnswer } from "@/src/domain/entities/brain";
+import type { BrainAnswer, BrainBrief } from "@/src/domain/entities/brain";
 import { PageHeader } from "../components/ui/page-header";
 import { cn } from "../components/ui/cn";
 
@@ -18,6 +18,20 @@ const PROMPTS = [
 ];
 
 const LIVE = !!process.env.NEXT_PUBLIC_API_URL;
+
+function graphEngineLabel(brief: BrainBrief | null | undefined): string {
+  if (!brief) return "Graph";
+  return brief.graph === "relate" ? "Relate embedded graph" : brief.graph;
+}
+
+// Reported by the API from the store it actually opened (GET /api/brain/brief → store).
+function storeLine(brief: BrainBrief | null | undefined): string {
+  const store = brief?.store;
+  if (!store) return "Answers come only from graph relationships; without the graph they stop.";
+  const kind = store.persistent ? `persistent ${store.layout} store` : "in-memory store (not persistent)";
+  const size = store.nodes != null ? ` · ${store.nodes} nodes, ${store.relationships ?? 0} relationships` : "";
+  return `Relate ${store.relateVersion ?? ""} · ${kind}${size}`.replace("Relate  ·", "Relate ·");
+}
 
 export function CompanyBrainView() {
   const brief = useAsync(() => repositories.brain.brief(), []);
@@ -72,8 +86,8 @@ export function CompanyBrainView() {
     <>
       <PageHeader
         title="Company Brain"
-        description="People, teams, projects, documents, tickets, and decisions in one FalkorDB graph. Answers follow the edges and name the source."
-        breadcrumbs={[{ label: "Graph Hacks" }, { label: "Company Brain" }]}
+        description="People, teams, projects, documents, tickets, and decisions in one embedded Relate graph. Answers follow the edges and name the source."
+        breadcrumbs={[{ label: "Knowledge" }, { label: "Company Brain" }]}
       />
 
       <div className="space-y-5 p-4 sm:p-6 lg:p-8">
@@ -84,8 +98,8 @@ export function CompanyBrainView() {
                 <Brain className="size-5" aria-hidden />
               </span>
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#5eead4] uppercase">Graph Hacks · Track 03</p>
-                <p className="text-[13px] text-white/70">FalkorDB is the context layer. Remove it and these answers stop.</p>
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#5eead4] uppercase">Company Brain · {graphEngineLabel(brief.data)}</p>
+                <p className="text-[13px] text-white/70">{storeLine(brief.data)}</p>
               </div>
             </div>
             <span className={cn(
@@ -214,7 +228,7 @@ export function CompanyBrainView() {
 
           <form onSubmit={recordFact} className="rounded-2xl border border-hairline bg-surface-card p-5">
             <h2 className="text-[15px] font-semibold text-ink-0">Write a decision into the graph</h2>
-            <p className="mt-1 text-[12.5px] text-muted">New facts are merged into FalkorDB, so the next answer sees them.</p>
+            <p className="mt-1 text-[12.5px] text-muted">New decisions are merged into the Relate store, so the next answer — and the next restart — sees them.</p>
             <div className="mt-3 grid gap-2">
               <input value={fact.title} onChange={(event) => setFact({ ...fact, title: event.target.value })} placeholder="Decision title" className="h-10 rounded-lg border border-hairline px-3 text-[13px]" />
               <textarea value={fact.summary} onChange={(event) => setFact({ ...fact, summary: event.target.value })} placeholder="What was decided" rows={3} className="rounded-lg border border-hairline px-3 py-2 text-[13px]" />

@@ -99,7 +99,7 @@ export function GraphExplorerView() {
     <>
       <PageHeader
         title="Knowledge Graph Explorer"
-        description="The live FalkorDB company graph — people, teams, projects, documents, decisions, tickets, and chats."
+        description="The live Relate company graph — people, teams, projects, documents, decisions, tickets, and chats."
         breadcrumbs={[{ label: "Intelligence" }, { label: "Knowledge Graph" }]}
       />
 
@@ -281,7 +281,7 @@ export function GraphExplorerView() {
             <CardHeader title="About this view" />
             <div className="space-y-2.5 p-4 text-[12.5px] leading-relaxed text-body">
               <p>
-                This canvas is drawn from FalkorDB. People, teams, projects, documents,
+                This canvas is drawn from the Relate store. People, teams, projects, documents,
                 decisions, tickets, and chats are nodes the Company Brain agent traverses.
                 A validated upload is merged in as a document, so the graph stays current.
               </p>

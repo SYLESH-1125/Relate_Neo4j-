@@ -21,8 +21,18 @@ export interface BrainAnswer {
   remembered: string[];
 }
 
+export interface BrainGraphStore {
+  engine: string;
+  persistent: boolean;
+  layout: "file" | "directory" | "memory" | string;
+  nodes?: number;
+  relationships?: number;
+  relateVersion?: string | null;
+}
+
 export interface BrainBrief {
   graph: string;
+  store?: BrainGraphStore | null;
   counts: Record<string, number>;
   centralPeople: { name: string; role: string; connections: number }[];
   recentDecisions: { title: string; decidedOn: string; summary: string }[];

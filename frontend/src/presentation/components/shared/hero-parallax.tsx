@@ -120,7 +120,7 @@ export function HeroParallax() {
           >
             <span className="nav-glass inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-medium text-white/90">
               <Sparkles className="size-3 text-secondary-300" aria-hidden />
-              Graph Hacks · Company Brain · FalkorDB
+              Company Brain · Relate
             </span>
           </div>
 
@@ -135,7 +135,7 @@ export function HeroParallax() {
             Company Brain for the ministry
           </p>
           <p className="mx-auto max-w-xl text-[13.5px] leading-relaxed text-white/60">
-            People, teams, projects, documents, and decisions in one FalkorDB graph.
+            People, teams, projects, documents, and decisions in one embedded Relate graph.
             The agent follows those edges and shows the path behind every answer.
           </p>
 

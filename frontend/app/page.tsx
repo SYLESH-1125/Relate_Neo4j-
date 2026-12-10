@@ -16,7 +16,7 @@ const FEATURES = [
     icon: FileText,
     tint: "bg-tint-leaf text-success",
     title: "One graph for the desk",
-    body: "Documents, tickets, and chats land on the same FalkorDB graph as the people and projects they belong to.",
+    body: "Documents, tickets, and chats land on the same Relate graph as the people and projects they belong to.",
   },
   {
     icon: Sparkles,
@@ -93,7 +93,7 @@ export default function LandingPage() {
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 py-1.5 text-[12px] font-semibold text-primary-600 shadow-sm">
                 <Sparkles className="size-3.5 text-secondary-500" aria-hidden />
-                Graph Hacks · Company Brain
+                Relate · Company Brain
               </span>
               <h2 className="display-lg mt-5 text-ink-0">
                 The ministry, as a graph the agent can walk
