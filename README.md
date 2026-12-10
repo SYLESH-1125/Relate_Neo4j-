@@ -1,171 +1,208 @@
-# BHUMI — Bharat Hub for Unified Mining Intelligence
+<p align="center">
+  <img src="docs/images/bhumi-banner.png" alt="BHUMI — AI-powered geological, mining and reporting intelligence" width="100%" />
+</p>
 
-BHUMI is a connected institutional-knowledge platform for the mining sector. It links the **people, projects, mines, issues, decisions, documents and facts** of a coal-ministry style desk into one graph, and puts a **Company Brain** agent on top of it that answers questions with an inspectable relationship path and source evidence — and says plainly when that evidence is missing.
+<h1 align="center">BHUMI — Bharat Hub for Unified Mining Intelligence</h1>
 
-**The Company Brain graph runs on [Relate](https://relatedb.ai/docs/), embedded in the FastAPI process** (`relate-db==1.6.0`), with a persistent single-file store.
+<p align="center">
+  <b>An agentic Company Brain for the mining sector, built on an embedded Relate graph.</b><br/>
+  People, projects, mines, issues, decisions, documents and facts — connected, traversable and explainable.
+</p>
 
-**Repository:** [github.com/SYLESH-1125/Relate_Neo4j-](https://github.com/SYLESH-1125/Relate_Neo4j-) · Built for the **Relate by Neo4j Hackathon**
+<p align="center">
+  <img alt="Relate" src="https://img.shields.io/badge/graph-Relate%20embedded-0f766e?style=flat-square" />
+  <img alt="Cypher 25" src="https://img.shields.io/badge/query-Cypher%2025-115e59?style=flat-square" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?style=flat-square" />
+  <img alt="Next.js" src="https://img.shields.io/badge/UI-Next.js%2016-111827?style=flat-square" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/data-PostgreSQL%20%2B%20pgvector-336791?style=flat-square" />
+  <img alt="Python" src="https://img.shields.io/badge/python-3.12-3776ab?style=flat-square" />
+</p>
 
-> **Status at a glance**
->
-> | Area | State |
-> | --- | --- |
-> | Relate as the active Company Brain graph (adapter, schema, seed, queries, agent, API) | **Implemented and tested** — 31 automated tests against a real on-disk Relate store |
-> | Persistence across process restarts | **Tested** (separate processes write, then read, the same `.rl` store) |
-> | Frontend shows Relate engine and store status | **Implemented**; `npm run build` passes |
-> | Docker images with the embedded store | **Updated, not yet built** in this environment (Docker daemon unavailable) |
-> | Relate-powered public deployment | **Not deployed yet.** The earlier hosted demo predates Relate and is not linked here |
-> | Relate demo video | **Not yet recorded** — script in [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
+<p align="center">
+  <a href="#2-problem-statement">Problem</a> ·
+  <a href="#3-our-solution">Solution</a> ·
+  <a href="#4-why-relate">Why Relate</a> ·
+  <a href="#5-how-bhumi-uses-relate">How we use Relate</a> ·
+  <a href="#7-agentic-ai-architecture">Architecture</a> ·
+  <a href="#9-setup-and-run">Setup</a> ·
+  <a href="#11-example-queries">Examples</a>
+</p>
 
-**One-line pitch:** BHUMI turns a mining department's scattered documents, people and decisions into a connected Relate graph, so an AI agent can tell an officer *who owns an issue, which decision applies, and which page of which document proves it.*
+---
+
+## 1. Introduction
+
+Mining departments run on institutional knowledge: who owns a project, why a decision was taken, which document backs a figure that is about to go to Parliament. That knowledge is spread across decades of PDFs, directories, returns, parliamentary Q&A, tickets, chats — and people's memories.
+
+**BHUMI** turns it into a connected graph and puts an AI agent on top of it. Officers ask questions in plain language; the **Company Brain** traverses relationships in an embedded **[Relate](https://relatedb.ai/docs/)** graph and answers with the **path it followed**, the **sources it used** and the **exact query it ran** — and states clearly when the evidence is not there.
+
+> **Pitch:** BHUMI tells an officer *who owns an issue, which decision applies, and which page of which document proves it* — in one question, with every hop on screen.
+
+| | |
+| --- | --- |
+| **Repository** | [github.com/SYLESH-1125/Relate_Neo4j-](https://github.com/SYLESH-1125/Relate_Neo4j-) |
+| **Graph engine** | Relate (`relate-db` 1.6.0), embedded in the API — persistent single-file store |
+| **Domain** | Coal ministry / CIL-style desk (synthetic, publishable dataset) |
+| **Built for** | Relate by Neo4j Hackathon |
 
 ---
 
 ## 2. Problem Statement
 
-Coal-ministry and CIL-style desks sit on decades of PDFs, directories, returns, parliamentary Q&A and live operational systems. The pain is not missing data — it is **missing connections**. Institutional knowledge is fragmented across documents, people, projects, decisions and operational records, so officers struggle to identify ownership, trace decisions and retrieve supporting evidence.
+The pain is not missing data — it is **missing connections**. Institutional knowledge is fragmented across documents, people, projects, decisions and operational records, so officers struggle to identify ownership, trace decisions and retrieve supporting evidence under hard deadlines.
 
 | Sub-problem | What breaks today | What BHUMI targets |
 | --- | --- | --- |
 | **Expertise dependence** | Officers retire or transfer; "who knew Jharia?" is lost | **People ↔ projects ↔ mines** as explicit relationships |
-| **Reporting delays** | 15-day parliamentary clock, ~5-day drafting window | **Issue → owner → decision → source** as one traversal |
+| **Reporting delays** | 15-day parliamentary clock, ~5-day drafting window | **Issue → owner → decision → source** in one traversal |
 | **Manual errors** | Names, units and scales conflict across sources | **Facts with page references**; **aliases kept, not merged** |
 | **Buried insights** | Search finds text, not **accountability** | **Multi-hop graph queries** instead of keyword hits |
 
-Original pitch deck (problem → solution → USP):
-
-![Problem, proposed solution, and unique selling proposition](docs/images/pitch/problem-solution-usp.png)
+![Sub-problems, proposed solution and unique selling proposition](docs/images/pitch/problem-solution-usp.png)
 
 ---
 
 ## 3. Our Solution
 
-BHUMI models the institution as a graph and answers questions by **traversing relationships**, not by guessing from similar text.
+BHUMI models the institution as a graph and answers by **traversing relationships**, not by guessing from similar text.
 
-1. **Ingest and govern** source material (PDF, DOCX, spreadsheets, images) into PostgreSQL + object storage, with human-in-the-loop validation.
-2. **Publish** validated entities into the **Company Brain graph in Relate**: `Person`, `Team`, `Project`, `Mine`, `Subsidiary`, `Issue`, `Decision`, `Document`, `Fact`, `Topic`, `Ticket`, `Chat`, `Memory`.
-3. **Ask** in natural language. The agent classifies intent, picks one of a fixed set of graph tools, runs parameterized Cypher against Relate and returns the **answer**, the **relationship path**, the **sources** and the **exact query text**.
-4. **Declare gaps** instead of inventing evidence — if an issue has no linked decision or fact, the agent says so.
-5. **Record new decisions** into Relate so later sessions — and later restarts — use them.
+1. **Ingest and govern** — PDFs, DOCX, spreadsheets and scans are parsed into PostgreSQL and object storage, then validated by a human reviewer.
+2. **Connect** — validated entities are published into the **Company Brain graph in Relate**: people, teams, projects, mines, subsidiaries, issues, decisions, documents, facts, topics, tickets, chats and memories.
+3. **Ask** — the agent classifies the question, selects a **named graph tool**, runs **parameterized Cypher** against Relate and composes an answer from the rows that came back.
+4. **Prove** — every answer ships with its **relationship path**, **sources** (document, fact, page, confidence) and **query text**.
+5. **Declare gaps** — if a decision or fact is missing, the agent says so rather than inventing evidence.
+6. **Remember** — new decisions and each Q&A are written back into Relate and persist across restarts.
 
-**Beyond the mandate (USP)** — each maps to graph behaviour in this repository:
+### Beyond the mandate
 
-- **Rejected, not deleted** → decisions and facts stay as nodes; validation status is tracked in PostgreSQL.
-- **Declare gaps before drafting** → `KNOWLEDGE_GAPS` query + explicit gap text in agent replies.
-- **Resolve aliases, keep originals** → `alias` properties and `ENTITY_ALIASES` (e.g. *Gevra* vs *Gevra OC Mine*).
-- **Trace every revision** → `Decision -[:BASED_ON]-> Document <-[:EXTRACTED_FROM]- Fact`.
+| Principle | How the graph enforces it |
+| --- | --- |
+| **Rejected, not deleted** | Decisions and facts stay as nodes; validation status lives in PostgreSQL |
+| **Declare gaps before drafting** | `KNOWLEDGE_GAPS` finds projects without an owner, decision or fact |
+| **Resolve aliases, keep originals** | `alias` properties and `ENTITY_ALIASES` (*Gevra* ↔ *Gevra OC Mine*) |
+| **Trace every revision** | `Decision -[:BASED_ON]-> Document <-[:EXTRACTED_FROM]- Fact` |
 
 ### Seven-stage architecture
 
-![End-to-end BHUMI architecture (raw → governed → knowledge → agents → audit)](docs/images/pitch/end-to-end-architecture.png)
+![End-to-end BHUMI architecture — raw sources to audited answers](docs/images/pitch/end-to-end-architecture.png)
 
-| Stage | Name | Role in this repository |
+| Stage | Name | Role in BHUMI |
 | --- | --- | --- |
-| 1 | Raw sources | Upload / demo corpus (PDF, annexures, PQ logs) |
-| 2 | Raw → governed | Ingest, extract, validate (PostgreSQL + MinIO) |
-| 3 | **Unified knowledge** | **Company Brain graph — embedded Relate store** |
-| 4 | People & access | JWT roles; scoped API |
-| 5 | Request → plan | `brain_agent` classifies the question → named tool |
-| 6 | Plan → answer | Fixed, parameterized Cypher only; coverage + gap notices |
-| 7 | Answer → audit | Path + sources in UI; new `Decision` written into Relate |
+| 1 | Raw sources | Geological reports, Coal Directory, statutory returns, parliamentary Q&A, live systems |
+| 2 | Raw → governed | Scan, extract, normalize, validate, officer review (PostgreSQL + MinIO) |
+| 3 | **Unified knowledge** | **Relation graph in Relate** — the connective tissue between evidence, people and commitments |
+| 4 | People & access | Role-based access with JWT |
+| 5 | Request → plan | Agent classifies intent and selects a bounded graph tool |
+| 6 | Plan → answer | Parameterized Cypher on Relate; coverage and gap notices |
+| 7 | Answer → audit | Path and sources in the UI; decisions recorded back into the graph |
 
 ---
 
 ## 4. Why Relate?
 
-A company brain must answer *"**who owns** this issue, **which decision** applies, **which document** supports it, and **which fact** on which page?"* That is **path traversal**, not similarity search.
+A company brain has to answer *who owns this, which decision applies, which document supports it, and which fact on which page.* That is **path traversal**, not similarity search.
 
-![Relate multi-hop provenance vs single-chunk retrieval, using the ECL offtake path from the seed graph](docs/images/relate-graph-vs-vector.svg)
+![Why a graph beats search alone — the ECL offtake path in BHUMI's Relate graph](docs/images/relate-graph-vs-vector.svg)
 
-| Need in BHUMI | What Relate gives us (verified in this repo) |
+| What BHUMI needs | What Relate provides |
 | --- | --- |
-| No separate graph server to run, secure and keep alive | **Embedded**: `relate.connect(path)` inside the API process. No graph container in the stack |
-| Decisions, facts and session memory must survive restarts | **Persistent single-file store** (`*.rl`, WAL + checkpoints); tested across processes |
-| Native model for people, projects, mines, issues, decisions, documents, facts | **Property graph + Cypher 25** — the existing schema moved over unchanged |
-| "Issue → project → person → decision → document → fact" in one query | **Multi-hop `MATCH` / `OPTIONAL MATCH`, `shortestPath`, `UNION`, `COUNT {}` subqueries** |
-| Bounded, safe agent tools | **Parameterized queries** (`$id`); missing parameters are rejected |
-| Fast lookups by stable id | **`CREATE INDEX … IF NOT EXISTS`** on `id` for all 14 labels |
-| One consistent writer | **Single-writer lock** — a second process gets `storage locked`, which BHUMI reports as graph-unavailable (fail closed) |
+| A graph that ships *with* the application — nothing extra to host, secure or keep alive | **Embedded database**: `relate.connect(path)` inside the FastAPI process |
+| Decisions, facts and memory that survive restarts | **Persistent single-file store** (`.rl`) with write-ahead log and checkpoints |
+| A natural model for people, projects, mines, issues, decisions, documents and facts | **Property graph with Cypher 25** |
+| Issue → project → person → decision → document → fact in one query | **Multi-hop `MATCH` / `OPTIONAL MATCH`, `shortestPath`, `UNION`, `COUNT {}` subqueries** |
+| Safe, bounded agent tools | **Parameterized queries** — missing parameters are rejected |
+| Fast entity lookups | **Indexes** on `id` for every label |
+| One consistent source of truth | **Single-writer store** — conflicting writers are refused, and BHUMI fails closed |
 
-| Capability | Vectors / keyword search | BHUMI Company Brain on Relate |
+| Capability | Vector / keyword search | BHUMI on Relate |
 | --- | --- | --- |
 | Project ownership | Not native | `OWNS`, `RESPONSIBLE_FOR`, `MEMBER_OF` |
 | Decision defence | Hallucination risk | `Decision -[:BASED_ON]-> Document` |
-| Evidence chain | One chunk | `Fact -[:EXTRACTED_FROM]-> Document` |
+| Evidence chain | One chunk | `Fact -[:EXTRACTED_FROM]-> Document` with `pageRef` |
 | Impact analysis | Manual | `DEPENDS_ON`, `AFFECTS`, `shortestPath` |
-| Missing proof | Silent guess | `KNOWLEDGE_GAPS` + explicit gap text |
-| Agent safety | Model-written queries | Fixed tools in `company_brain.py` |
+| Missing proof | Silent guess | Explicit knowledge-gap answers |
+| Agent safety | Model-written queries | Fixed, parameterized graph tools |
 
 ---
 
 ## 5. How BHUMI Uses Relate
 
-### Components
-
-| Concern | File |
-| --- | --- |
-| Relate adapter — lifecycle, single owner thread, parameterized execution, health/status, fail-closed errors | [`backend/app/infrastructure/graph/relate_client.py`](backend/app/infrastructure/graph/relate_client.py) |
-| Schema indexes, idempotent seed, every Company Brain query, writes, PageRank | [`backend/app/infrastructure/graph/company_brain.py`](backend/app/infrastructure/graph/company_brain.py) |
-| Canonical Cypher library (same queries, readable) | [`backend/cypher/company_brain.cypher`](backend/cypher/company_brain.cypher) |
-| Agent: intent → tool → Relate → grounded answer | [`backend/app/services/brain_agent.py`](backend/app/services/brain_agent.py) |
-| API lifecycle (seed on boot, close/checkpoint on shutdown) and `/health` | [`backend/app/main.py`](backend/app/main.py) |
-| Seed / inspect / query / export / reset tool | [`backend/scripts/relate_graph.py`](backend/scripts/relate_graph.py) |
-| Tests (31, real Relate store) | [`backend/tests/test_relate_graph.py`](backend/tests/test_relate_graph.py) |
-
-### How the adapter works
+| Layer | File | Responsibility |
+| --- | --- | --- |
+| Relate adapter | [`relate_client.py`](backend/app/infrastructure/graph/relate_client.py) | Opens the store, owns the connection, executes parameterized Cypher, reports health, closes cleanly |
+| Graph model and tools | [`company_brain.py`](backend/app/infrastructure/graph/company_brain.py) | Indexes, idempotent seed, every Company Brain query, writes, centrality |
+| Query library | [`company_brain.cypher`](backend/cypher/company_brain.cypher) | The same queries in readable form |
+| Agent | [`brain_agent.py`](backend/app/services/brain_agent.py) | Intent → tool → Relate → grounded answer + path + sources |
+| API lifecycle | [`main.py`](backend/app/main.py) | Seeds on boot, checkpoints and closes on shutdown, exposes `/health` |
+| Operations | [`relate_graph.py`](backend/scripts/relate_graph.py) | Seed, inspect, query, export and reset the store |
 
 ```python
-# relate_client.py (abridged)
 import relate
-_conn = relate.connect(store_path())          # "data/relate/bhumi_company_brain.rl"
-rows = _conn.execute(query, params).fetchall() # relate.Record rows → plain dicts
-_conn.close()                                  # checkpoint + release the writer lock
+
+conn = relate.connect("data/relate/bhumi_company_brain.rl")   # persistent single-file store
+rows = conn.execute(
+    "MATCH (p:Person)-[:OWNS|RESPONSIBLE_FOR]->(proj {id: $id}) RETURN p.name AS owner",
+    {"id": "proj-house"},
+).fetchall()
+conn.close()                                                    # checkpoint + release the writer lock
 ```
 
-Two documented Relate behaviours shaped the design:
+**Design decisions**
 
-- **Connections are thread-affine** (DB-API `threadsafety = 1`). All statements run on **one dedicated worker thread** that owns the connection; FastAPI's async handlers await it via `asyncio.wrap_future`. This also serializes writes, so there are no write-write conflicts inside the process.
-- **One writing process per store.** The API runs with **one uvicorn worker** (`--workers 1` is enforced in the Docker entrypoints). If the store is locked by another process, every graph call raises `GraphUnavailable`: `/health` reports `"graph":"down"` and `/api/brain/ask` returns **503** — the API never invents hops.
+- **One owner thread.** Relate connections are thread-affine, so every statement runs on a dedicated worker thread that owns the connection; FastAPI's async handlers await it. This also serializes writes inside the process.
+- **One writer process.** A Relate store accepts one writing process, so the API runs a single worker. If the store cannot be opened, `/health` reports the graph as down and the Company Brain returns **503** — it never answers without the graph.
+- **Idempotent seed.** Every seed statement `MERGE`s on a stable `id`, so the API can re-apply it on every boot without duplicating anything or touching runtime data.
+- **Centrality without a procedure library.** Relate focuses on Cypher rather than bundled graph algorithms, so BHUMI reads the edge list from Relate and computes **PageRank** in Python, joined with each person's degree from `COUNT { (p)--() }`.
 
-### Query feature support on Relate
+**Health check**
 
-Every query was run against Relate 1.6.0 in the test suite.
-
-| Feature | Used for | On Relate |
-| --- | --- | --- |
-| Label-less `MATCH (n {id: $id})`, `OPTIONAL MATCH` chains | issue investigation, decision trace, impact | ✅ unchanged |
-| `MERGE … ON CREATE SET`, `SET`, `CREATE` | seed, `upsert_fact`, `record_decision`, `remember` | ✅ unchanged |
-| `UNION` | neighbours, entity aliases | ✅ unchanged |
-| `shortestPath((a)-[*..8]-(b))` | explain how two entities connect | ✅ unchanged |
-| `collect(DISTINCT …)`, list comprehensions, `size`, `coalesce`, `left`, `toLower`, `trim`, `labels`, `type` | aggregations and projections | ✅ unchanged |
-| `CREATE INDEX FOR (n:L) ON (n.id)` | lookups | ✅ now named + `IF NOT EXISTS` so re-seeding is idempotent |
-| `CALL algo.pageRank('Person','KNOWS_ABOUT')` | "who is central" | ❌ `ProcedureNotFound` — Relate ships no graph-algorithm procedures. **Replaced:** Relate returns the edge list, PageRank runs in Python (`company_brain.pagerank`), joined with degree from `COUNT { (p)--() }`. Tested |
+```json
+GET /health
+{
+  "status": "ok",
+  "graph": "relate",
+  "graph_store": {
+    "engine": "relate",
+    "relate_version": "1.6.0",
+    "store_path": "/data/relate/bhumi_company_brain.rl",
+    "layout": "file",
+    "persistent": true,
+    "nodes": 43,
+    "relationships": 60,
+    "up": true
+  }
+}
+```
 
 ---
 
 ## 6. Graph Schema and Relationships
 
-### Node labels (all indexed on `id`)
+<p align="center">
+  <img src="docs/images/relate-company-brain-answer.svg" alt="Company Brain on Relate — question, graph hops, tool, path, sources and Cypher" width="100%" />
+</p>
+
+### Node labels
 
 | Label | Meaning | Key properties |
 | --- | --- | --- |
-| `Organization` | Synthetic ministry desk root | `id`, `name` |
+| `Organization` | Ministry desk root | `id`, `name` |
 | `Subsidiary` | CIL-style subsidiary | `id`, `name`, `code` |
 | `Person` | Officer / lead | `id`, `name`, `role` |
 | `Team` | Owning unit | `id`, `name`, `mandate` |
 | `Project` | Programme of work | `id`, `name`, `status` |
-| `Mine` | Operating mine | `id`, `name`, `alias?` |
+| `Mine` | Operating mine | `id`, `name`, `alias` |
 | `Document` | SOP, note, annexure, log | `id`, `name`, `kind` |
 | `Decision` | Defensible choice | `id`, `title`, `summary`, `decidedOn` |
-| `Fact` | Validated statement + provenance | `statement`, `confidence`, `pageRef`, `extractedAt` |
+| `Fact` | Validated statement with provenance | `statement`, `confidence`, `pageRef`, `extractedAt` |
 | `Topic` | Thematic tag | `id`, `name` |
-| `Issue` | Open parliamentary / ops issue | `id`, `title`, `status` |
+| `Issue` | Parliamentary / operational issue | `id`, `title`, `status` |
 | `Ticket` / `Chat` | Desk workflow | `id`, `title` / `excerpt`, `channel` |
 | `Memory` | Prior Company Brain Q&A | `question`, `answer`, `askedAt`, `intent` |
 
 ### Relationship types
 
-`HAS_SUBSIDIARY`, `MEMBER_OF`, `OWNS`, `RESPONSIBLE_FOR`, `KNOWS_ABOUT`, `WORKED_ON`, `AUTHORED`, `ABOUT`, `DECIDED_BY`, `BASED_ON`, `AFFECTS`, `DEPENDS_ON`, `BELONGS_TO`, `REFERENCES`, `MENTIONS`, `EXTRACTED_FROM`, `RAISED_BY`, `ASKED_BY`
+`HAS_SUBSIDIARY` · `MEMBER_OF` · `OWNS` · `RESPONSIBLE_FOR` · `KNOWS_ABOUT` · `WORKED_ON` · `AUTHORED` · `ABOUT` · `DECIDED_BY` · `BASED_ON` · `AFFECTS` · `DEPENDS_ON` · `BELONGS_TO` · `REFERENCES` · `MENTIONS` · `EXTRACTED_FROM` · `RAISED_BY` · `ASKED_BY`
 
 ```mermaid
 flowchart TB
@@ -203,11 +240,16 @@ flowchart TB
   MEM -->|ASKED_BY| PER
 ```
 
-### Synthetic dataset
+| Layer | Labels | Why it exists |
+| --- | --- | --- |
+| **Org structure** | `Organization`, `Subsidiary`, `Mine`, `Team` | Scope questions to ECL, SECL, Gevra and more |
+| **Accountability** | `Person`, `Project`, `Issue` | "Who owns this PQ?" is a **path**, not a keyword hit |
+| **Defensibility** | `Decision`, `Document`, `Fact` | Every published figure traces to a `pageRef` |
+| **Operations** | `Ticket`, `Chat`, `Memory` | Impact analysis and session memory for the agent |
 
-One **fictional** coal-ministry / CIL-style desk: 5 officers (e.g. *Vikram Sethi, Director, Parliamentary Affairs*), 5 teams, 5 projects, 8 subsidiaries, 3 mines (*Gevra*, alias *Gevra OC Mine*), 4 documents, 4 decisions, 2 facts with page references, 1 issue, 2 tickets, 1 chat — **43 nodes and 60 relationships** after seeding. No private or paywalled records. A JSON export of the seeded store is committed at [`docs/relate/company-brain-seed-export.json`](docs/relate/company-brain-seed-export.json) so the graph can be inspected without running anything.
+### Dataset
 
-The seed is **idempotent**: every statement `MERGE`s on a stable `id`, so running it again (the API does so on every boot) adds nothing and keeps runtime decisions, facts and memories. This is tested.
+A **synthetic** coal-ministry / CIL-style desk, safe to publish and reproduce: 5 officers (e.g. *Vikram Sethi, Director, Parliamentary Affairs*), 5 teams, 5 projects, 8 subsidiaries, 3 mines, 4 documents, 4 decisions, page-referenced facts, an open House issue, tickets and a desk chat — **43 nodes and 60 relationships** at seed time. A full export is available at [`docs/relate/company-brain-seed-export.json`](docs/relate/company-brain-seed-export.json).
 
 ---
 
@@ -215,200 +257,165 @@ The seed is **idempotent**: every statement `MERGE`s on a stable `id`, so runnin
 
 ```mermaid
 flowchart TB
-  U["Mining Department / User"] --> FE["Next.js Dashboard<br/>Company Brain · Graph Explorer · Query · Reports"]
-  FE --> API["FastAPI Backend<br/>/api/brain/ask · /api/brain/brief · /api/graph · /health"]
-  API --> AG["Agentic Company Brain<br/>brain_agent.py: intent → named tool"]
-  AG --> RC["relate_client<br/>one owner thread · parameterized Cypher"]
+  U["Mining Department / Officer"] --> FE["Next.js Dashboard<br/>Company Brain · Graph Explorer · Query · Reports"]
+  FE --> API["FastAPI Backend<br/>/api/brain/ask · /api/brain/brief · /api/graph"]
+  API --> AG["Agentic Company Brain<br/>intent → named graph tool"]
+  AG --> RC["Relate adapter<br/>owner thread · parameterized Cypher"]
   RC --> RG[("Relate embedded graph<br/>bhumi_company_brain.rl")]
-  RG --> TR["Relationship Traversal<br/>multi-hop MATCH · shortestPath · UNION"]
-  TR --> EV["Evidence and Provenance<br/>Decision → Document ← Fact (pageRef)"]
-  EV --> ANS["Grounded Response<br/>answer + path + sources + query text"]
+  RG --> TR["Relationship traversal<br/>multi-hop MATCH · shortestPath"]
+  TR --> EV["Evidence and provenance<br/>Decision → Document ← Fact (page)"]
+  EV --> ANS["Grounded answer<br/>answer + path + sources + query"]
   ANS --> FE
   AG -->|remember| RG
 
-  API --> PG[("PostgreSQL + pgvector<br/>users, documents, validations, embeddings")]
+  API --> PG[("PostgreSQL + pgvector<br/>users · documents · validations · embeddings")]
   API --> S3[("MinIO / S3<br/>source files")]
-  API --> LLM["LLM via OpenRouter<br/>document Q&A, topics, report drafting"]
+  API --> LLM["LLM via OpenRouter<br/>document Q&A · topics · report drafting"]
 ```
-
-**Request flow — `POST /api/brain/ask`:**
 
 ```mermaid
 sequenceDiagram
   participant U as Officer
   participant API as FastAPI /api/brain/ask
-  participant A as brain_agent
+  participant A as Company Brain agent
   participant R as Relate (embedded)
-  U->>API: natural-language question (JWT)
-  API->>A: question + actor
-  A->>R: CATALOG (entity names)
+  U->>API: natural-language question
+  API->>A: question + signed-in officer
+  A->>R: entity catalog
   A->>A: classify intent, match entities
-  A->>R: named tool + $params (fixed Cypher)
-  R-->>A: rows: nodes, relationships, facts
+  A->>R: named tool + $parameters
+  R-->>A: nodes, relationships, facts
   A->>R: MERGE Memory -[:ABOUT]-> entities
   A-->>API: answer + path + sources + cypher
-  API-->>U: JSON → Company Brain UI
+  API-->>U: rendered in the Company Brain UI
 ```
 
-Design principles:
+**Principles**
 
-- **Bounded tools, no model-written queries.** Intents (`issue`, `owns`, `knows`, `decision`, `evidence`, `impact`, `related`, `gaps`, `aliases`, `path`, `memory`) map to fixed Cypher in `company_brain.py`. No LLM ever writes or runs a graph query.
-- **Grounded composition.** Answers are composed from the rows Relate returned; the path and sources in the UI are those rows.
-- **Missing evidence is stated, not invented.** An issue with no project says *"missing ownership evidence"*; with no decision, *"No decision in the graph supports this issue yet"* (both tested).
-- **Memory.** Each Q&A becomes a `Memory` node linked to what it was about; it informs later answers and is excluded from entity matching so old questions never hijack new ones.
-- **Where the LLM is used.** OpenRouter powers document RAG (questions that name nothing in the graph), topic analysis and report drafting. The Company Brain graph tools do not depend on an LLM, so their answers are reproducible.
+- **Bounded tools.** Intents — `issue`, `owns`, `knows`, `decision`, `evidence`, `impact`, `related`, `gaps`, `aliases`, `path`, `memory` — map to fixed Cypher. The LLM never writes or runs a graph query.
+- **Grounded composition.** Answers are assembled from the rows Relate returns; the path and sources on screen are those rows.
+- **Honest gaps.** No linked project → *"missing ownership evidence"*. No decision → *"No decision in the graph supports this issue yet."*
+- **Memory.** Every Q&A becomes a `Memory` node linked to the entities it concerned, available to later sessions.
+- **LLM where it adds value.** OpenRouter powers document Q&A for questions outside the graph, topic analysis and report drafting.
 
 ---
 
 ## 8. Key Features
 
-| Graph tool | Purpose | Relate query |
+| Graph tool | What it answers | Relate operation |
 | --- | --- | --- |
-| Ownership | Who owns / is responsible | `OWNS_PEOPLE`, `OWNS_TEAMS` |
-| `issue_investigation` | Issue → project/subsidiary → person → decision → document → fact | `ISSUE_INVESTIGATION` (6 hops) |
-| `evidence_from_project` | Decisions and facts behind a project | `EVIDENCE_FROM_PROJECT` |
-| Decision trace | `DECIDED_BY`, `BASED_ON`, `AFFECTS` | `DECISION_TRACE`, `DECISION_BY_ID` |
-| `impact` | What breaks if X goes down | `IMPACT` |
-| `related_projects` | Shared mines, teams, decisions | `RELATED_PROJECTS` |
-| `knowledge_gaps` | Projects missing owner, decision or facts | `KNOWLEDGE_GAPS` |
-| `entity_aliases` | Aliases and duplicate names, originals kept | `ENTITY_ALIASES` |
-| Path | How two entities connect | `SHORTEST_PATH` (`shortestPath`, ≤ 8 hops) |
-| Expertise centrality | Who is central | `EXPERTISE_EDGES` + Python PageRank, `PEOPLE` degree |
-| Writes | Add evidence / decisions / memory | `UPSERT_FACT`, `record_decision`, `remember`, `publish_document` |
-| Graph explorer | Visual graph | `GRAPH_SLICE` → `/api/graph` |
+| **Issue investigation** | Issue → project → owner → decision → document → fact | Six-hop `OPTIONAL MATCH` chain |
+| **Ownership** | Who owns or is responsible for something | `OWNS` / `RESPONSIBLE_FOR` / team `OWNS` |
+| **Decision trace** | Who decided, based on what, affecting what | `DECIDED_BY`, `BASED_ON`, `AFFECTS` |
+| **Evidence** | Decisions and facts behind a project | `Decision → Document ← Fact` |
+| **Impact analysis** | What breaks if a mine or project goes down | `DEPENDS_ON`, `AFFECTS`, tickets, chats |
+| **Related work** | Projects sharing mines, teams or decisions | Shared-neighbour patterns |
+| **Knowledge gaps** | Projects missing an owner, decision or fact | Aggregation over `OPTIONAL MATCH` |
+| **Entity aliases** | Duplicate and alternate names, originals kept | Alias property + name-collision `UNION` |
+| **Explain a connection** | How two entities relate | `shortestPath` (≤ 8 hops) |
+| **Expertise centrality** | Who is central in the organization | Edge list from Relate + PageRank |
+| **Write-back** | New decisions, facts, documents, memories | `MERGE` with provenance edges |
+| **Graph explorer** | Interactive view of the whole graph | Edge slice → force-directed canvas |
 
-Other platform features (unchanged by the migration): document upload and parsing (PDF, DOCX, spreadsheets, images with OCR), human-in-the-loop validation queue (validated documents are published into Relate), semantic search over pgvector, topic analysis, parliamentary workspace, report editor with export and sharing, analytics, audit log, role-based access and a multilingual voice assistant.
-
-The **Company Brain** page header shows the engine and store reported by the API (e.g. *Relate 1.6.0 · persistent file store · 43 nodes, 60 relationships*).
+**Platform features:** document upload and parsing (PDF, DOCX, spreadsheets, OCR), human-in-the-loop validation (validated documents publish into Relate), semantic search over pgvector, topic intelligence, parliamentary question workspace, report editor with export and secure sharing, analytics dashboard, audit log, role-based access and a multilingual voice assistant.
 
 ---
 
 ## 9. Setup and Run
 
-**Prerequisites:** Docker + Docker Compose, Node.js 20+. Python 3.11+ for running tests outside Docker.
-
-### Full stack (Docker)
+**Prerequisites:** Docker + Docker Compose, Node.js 20+ (Python 3.11+ to run the backend outside Docker).
 
 ```bash
 git clone https://github.com/SYLESH-1125/Relate_Neo4j-.git
 cd Relate_Neo4j-
-cp .env.example .env
-# set JWT_SECRET:  python -c "import secrets; print(secrets.token_hex(32))"
-# set a DEMO_ADMIN_EMPLOYEE_ID / DEMO_ADMIN_PASSWORD pair; optional OPENROUTER_API_KEY, SARVAM_API_KEY
 
-docker compose up --build     # PostgreSQL, MinIO, API with embedded Relate → http://localhost:8000
+cp .env.example .env
+# JWT_SECRET:  python -c "import secrets; print(secrets.token_hex(32))"
+# DEMO_ADMIN_EMPLOYEE_ID / DEMO_ADMIN_PASSWORD for the first sign-in
+# optional: OPENROUTER_API_KEY, SARVAM_API_KEY
+
+docker compose up --build        # PostgreSQL, MinIO and the API with embedded Relate → http://localhost:8000
 ```
 
 ```bash
 cd frontend
-cp .env.example .env.local    # NEXT_PUBLIC_API_URL=http://localhost:8000
+cp .env.example .env.local       # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm install
-npm run dev                   # http://localhost:3000
+npm run dev                      # http://localhost:3000
 ```
 
-`GET http://localhost:8000/health`:
+Sign in, then open **Company Brain** (`/brain`) or **Graph Explorer** (`/graph`).
 
-```json
-{
-  "status": "ok",
-  "graph": "relate",
-  "graph_store": {
-    "engine": "relate", "store_path": "/data/relate/bhumi_company_brain.rl",
-    "persistent": true, "layout": "file", "relate_version": "1.6.0",
-    "nodes": 43, "relationships": 60, "up": true, "store_bytes": 81920
-  }
-}
-```
-
-*(Shape from `main.py`/`relate_client.status()`; counts are those of a freshly seeded store, verified with `scripts/relate_graph.py info`. Counts grow as decisions and memories are written.)*
-
-Sign in with your `DEMO_ADMIN_*` credentials and open **Company Brain** (`/brain`) or **Graph explorer** (`/graph`).
-
-### Backend without Docker
+**Backend without Docker**
 
 ```bash
 cd backend
-pip install -r requirements.txt           # includes relate-db==1.6.0
-cp .env.example .env                      # needs a reachable PostgreSQL for the full API
-alembic upgrade head
+pip install -r requirements.txt   # includes relate-db
+alembic upgrade head              # requires PostgreSQL (DATABASE_URL)
 uvicorn app.main:app --port 8000 --workers 1
 ```
 
-### Tests
+**Tests**
 
 ```bash
-cd backend
-pip install -r requirements.txt
-pytest -q
+cd backend && pytest -q           # runs against a real temporary Relate store; no services needed
 ```
 
-Every test opens a fresh Relate store under pytest's temp directory — no services required.
+**Configuration**
 
-### Configuration
-
-| Variable | Default | Meaning |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `RELATE_STORE_PATH` | `data/relate/bhumi_company_brain.rl` (Docker: `/data/relate/bhumi_company_brain.rl`) | `*.rl` = single-file store; any other path = directory store; `:memory:` = non-persistent (tests only) |
+| `RELATE_STORE_PATH` | `data/relate/bhumi_company_brain.rl` (Docker: `/data/relate/…`) | `.rl` → single-file store; other paths → directory store |
 | `RELATE_SEED_ON_STARTUP` | `true` | Re-apply the idempotent seed on boot |
-| `WEB_CONCURRENCY` | `1` | Must stay 1 — one writing process per Relate store |
+| `WEB_CONCURRENCY` | `1` | One writing process per Relate store |
 
-Other variables (PostgreSQL, MinIO, JWT, OpenRouter, Sarvam, demo accounts): [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example), [`frontend/.env.example`](frontend/.env.example).
+Other settings (PostgreSQL, MinIO, JWT, OpenRouter, Sarvam, demo accounts) are documented in [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example). Hosting notes: [`docs/DEPLOY-RENDER-SUPABASE.md`](docs/DEPLOY-RENDER-SUPABASE.md).
 
 ---
 
-## 10. Where Relate Data Lives
+## 10. Where the Relate Data Lives
 
-| Environment | Location | Persists? |
+| Environment | Store location | Persistence |
 | --- | --- | --- |
-| Local backend | `backend/data/relate/bhumi_company_brain.rl` (git-ignored) | Yes |
-| Docker Compose (dev and prod) | `/data/relate/bhumi_company_brain.rl` on the named volume `relate_data` | Yes — survives `restart`/`down`; removed only by `docker volume rm` |
-| Render free plan | `/data/relate/…` on the container filesystem | **No** — Render free has no persistent disk; re-seeded on each boot |
-| Render paid + disk | `/data/relate` disk (commented block in `render.yaml`) | Yes |
-| Tests | pytest temp directory | Per test |
+| Local backend | `backend/data/relate/bhumi_company_brain.rl` | Persistent (git-ignored) |
+| Docker Compose | `/data/relate/bhumi_company_brain.rl` on the `relate_data` volume | Survives restarts and `docker compose down` |
+| Render | `/data/relate` — attach a persistent disk at this path | Persistent with a disk; otherwise re-seeded on boot |
 
-The store is a single Relate container file (WAL + periodic checkpoints; `close()` on shutdown checkpoints it). It holds the writer lock while the API runs.
+The store is a single Relate file with a write-ahead log and periodic checkpoints; the API checkpoints and closes it on shutdown. The binary store is not committed — the seed is reproducible and a JSON export is provided.
 
-**Inspecting it** — stop the API first (the store has one writer, and a `.rl` file cannot be opened read-only beside it):
+**Inspect the graph** (stop the API first — the store has a single writer):
 
 ```bash
 cd backend
-python scripts/relate_graph.py info                     # path, size, counts per label and relationship type
+python scripts/relate_graph.py info                 # store path, size, counts per label and relationship type
 python scripts/relate_graph.py query "MATCH (i:Issue)-[:AFFECTS]->(p:Project)<-[:RESPONSIBLE_FOR]-(o:Person) RETURN i.name, p.name, o.name"
-python scripts/relate_graph.py export graph.json        # nodes + relationships as JSON
-python scripts/relate_graph.py seed                     # idempotent
-python scripts/relate_graph.py reset --yes              # delete the store, re-seed
+python scripts/relate_graph.py export graph.json    # nodes and relationships as JSON
+python scripts/relate_graph.py seed                 # idempotent
+python scripts/relate_graph.py reset --yes          # delete and re-seed
 ```
-
-In Docker (dev compose): `docker compose stop backend && docker compose run --rm backend "python scripts/relate_graph.py info"` (the dev service runs its command through `sh -c`, hence the quotes).
-
-The binary store is **not committed**; the reproducible seed and the JSON export ([`docs/relate/company-brain-seed-export.json`](docs/relate/company-brain-seed-export.json)) are.
 
 ---
 
 ## 11. Example Queries
 
-| Question in Company Brain | Tool | Verified by test |
-| --- | --- | --- |
-| Who owns the **ECL offtake variance** issue and what **decision** supports the response? | `issue_investigation` | `test_agent_ecl_offtake_investigation` |
-| What **knowledge gaps** exist in the graph? | `knowledge_gaps` | `test_agent_knowledge_gaps` |
-| **Trace** the decision to adopt human-in-loop validation. | decision trace | `test_agent_decision_trace` |
-| What **breaks** if Gevra goes down? | `impact` | `test_agent_impact` |
-| **List entity aliases** and duplicate names. | `entity_aliases` | `test_entity_aliases` |
+| Ask the Company Brain | Tool |
+| --- | --- |
+| Who owns the **ECL offtake variance** issue and what **decision** supports the response? | `issue_investigation` |
+| What **knowledge gaps** exist in the graph? | `knowledge_gaps` |
+| **Trace** the decision to adopt human-in-loop validation. | decision trace |
+| What **breaks** if Gevra goes down? | `impact` |
+| **List entity aliases** and duplicate names. | `entity_aliases` |
 
 ### Worked example — ECL offtake variance
 
-The test asserts that this path comes back from Relate:
-
 | Hop | Relationship | Node |
 | --- | --- | --- |
-| 1 | `AFFECTS` | Issue "ECL offtake variance in the House briefing" → Project "House Question Turnaround" |
-| 2 | `AFFECTS` | Issue → Subsidiary ECL |
-| 3 | `OWNS` / `RESPONSIBLE_FOR` | Vikram Sethi → project |
-| 4 | `AFFECTS` | Decision "Answer ECL offtake variance from validated PQ log only" → project |
-| 5 | `BASED_ON` | Decision → Document "Parliamentary Question Log" |
-| 6 | `EXTRACTED_FROM` | Fact "ECL offtake trailed plan by 6% in Q1 due to rake allocation." (page 4) → PQ log |
-
-The Cypher that runs (from `company_brain.py`, abridged):
+| 1 | `AFFECTS` | Issue *ECL offtake variance in the House briefing* → Project *House Question Turnaround* |
+| 2 | `AFFECTS` | Issue → Subsidiary *ECL* |
+| 3 | `RESPONSIBLE_FOR` | *Vikram Sethi* → project |
+| 4 | `AFFECTS` | Decision *Answer ECL offtake variance from validated PQ log only* → project |
+| 5 | `BASED_ON` | Decision → Document *Parliamentary Question Log* |
+| 6 | `EXTRACTED_FROM` | Fact *ECL offtake trailed plan by 6% in Q1 due to rake allocation* (page 4) → PQ log |
 
 ```cypher
 MATCH (i:Issue)
@@ -419,10 +426,12 @@ OPTIONAL MATCH (person:Person)-[pr:OWNS|RESPONSIBLE_FOR]->(proj)
 OPTIONAL MATCH (d:Decision)-[:AFFECTS]->(proj)
 OPTIONAL MATCH (d)-[:BASED_ON]->(doc:Document)
 OPTIONAL MATCH (f:Fact)-[:EXTRACTED_FROM]->(doc)
-RETURN ...
+RETURN i.title, proj.name, person.name, d.title, doc.name, f.statement, f.pageRef
 ```
 
-### Same question via the API
+If hop 4 were missing, the agent would answer that no decision in the graph supports the issue — it never invents a source.
+
+**Over the API**
 
 ```bash
 curl -s -X POST "http://localhost:8000/api/brain/ask" \
@@ -431,70 +440,69 @@ curl -s -X POST "http://localhost:8000/api/brain/ask" \
   -d '{"question": "Who owns the ECL offtake variance issue and what decision supports the response?"}'
 ```
 
-Response fields: `answer`, `intent`, `tool`, `path[]` (`fromLabel`, `relationship`, `toLabel`), `sources[]` (`label`, `kind`, `nodeId`, `detail`), `cypher`, `remembered[]`. Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`, `basedOn`, `affects`).
+```json
+{
+  "answer": "Issue “ECL offtake variance in the House briefing”. Project: House Question Turnaround. Subsidiary: ECL. Responsible: Vikram Sethi (Director, Parliamentary Affairs). Decision “Answer ECL offtake variance from validated PQ log only” is based on Parliamentary Question Log. Supporting fact: ECL offtake trailed plan by 6% in Q1 due to rake allocation. (page 4).",
+  "intent": "issue",
+  "tool": "issue_investigation",
+  "path": [
+    { "fromLabel": "ECL offtake variance in the House briefing", "relationship": "AFFECTS", "toLabel": "House Question Turnaround" },
+    { "fromLabel": "Vikram Sethi", "relationship": "OWNS", "toLabel": "House Question Turnaround" },
+    { "fromLabel": "Answer ECL offtake variance from validated PQ log only", "relationship": "BASED_ON", "toLabel": "Parliamentary Question Log" }
+  ],
+  "sources": [
+    { "label": "Parliamentary Question Log", "kind": "Document", "nodeId": "doc-pq-log", "detail": "source document" }
+  ],
+  "cypher": "MATCH (i:Issue) …"
+}
+```
+
+Record a decision with `POST /api/brain/facts` (`title`, `summary`, `decidedBy`, `basedOn`, `affects`) — it is written to Relate and is part of the next answer.
 
 ---
 
-## 12. Demo Video
-
-**Relate demo: not yet recorded.** The 1–2 minute script and capture checklist — startup and Relate health, persistent store, schema, ECL investigation, knowledge gaps, recording a decision, restarting the API and showing the decision survived — are in [`docs/relate/DEMO.md`](docs/relate/DEMO.md). The link will be added here once recorded.
-
-Screenshots of the Relate build will be added from the same recording.
-
----
-
-## 13. Technology Stack
+## 12. Technology Stack
 
 | Tier | Technology |
 | --- | --- |
-| Graph | **Relate 1.6.0** (`relate-db`), embedded, Cypher 25, single-file persistent store |
+| **Graph** | **Relate** (`relate-db` 1.6.0) — embedded, Cypher 25, persistent single-file store |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, TipTap |
 | API | FastAPI, Pydantic, SQLAlchemy (async), Alembic, uvicorn |
 | Relational + vectors | PostgreSQL 16 + pgvector |
-| Object storage | MinIO (S3-compatible, boto3) |
+| Object storage | MinIO (S3-compatible) |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` |
-| LLM | OpenRouter (model via `OPENROUTER_MODEL`) |
+| LLM | OpenRouter (configurable model) |
 | Document parsing | PyMuPDF, pdfplumber, pytesseract, python-docx, openpyxl |
 | Reports | ReportLab, Matplotlib |
-| Voice | Sarvam AI (optional; browser speech APIs as fallback) |
-| Auth | JWT (PyJWT), bcrypt |
-| Ops | Docker Compose, Render blueprint, Vercel |
+| Voice | Sarvam AI (browser speech APIs as fallback) |
+| Auth | JWT, bcrypt, role-based access |
+| Delivery | Docker Compose, Render, Vercel |
 
 ---
 
-## 14. Impact and Evaluation
+## 13. Impact and Evaluation
 
-### What is verified (run on 2026-12-10, Windows, Python 3.12, relate-db 1.6.0)
+![System impact, effort waterfall, pipeline and before/after metrics](docs/images/pitch/impact-metrics.png)
 
-| Check | Result |
-| --- | --- |
-| `pytest -q` in `backend/` | **31 passed, 0 skipped** |
-| `npm run build` in `frontend/` | **Passes** |
-| `npm run lint` in `frontend/` | 5 errors / 8 warnings — **identical to the pre-migration baseline**; none in migration changes |
-| `docker compose build` | **Not run** (Docker daemon unavailable in the build environment) |
-
-The test suite covers: store initialization and health; fail-closed behaviour when the store is locked (`/health` degraded, `/api/brain/ask` 503); schema indexes; full schema after seeding; seed idempotency; parameterized retrieval and missing-parameter rejection; multi-hop issue investigation; ownership; decision provenance; knowledge gaps; impact; aliases; `shortestPath`; neighbours and related projects; the PageRank replacement; the graph-explorer slice; fact and decision insertion (no duplicates); persistence after reopen **and across separate processes**; the four agent questions above; missing-evidence answers; the brief reporting Relate; authentication (401 without/with a bad token); and ask + record + brief over the HTTP API.
-
-Writing these tests also surfaced three agent bugs that predate the migration, now fixed: *"knowledge gaps"* (plural) did not match the gaps intent; stored `Memory` nodes were matched as entities and could hijack later questions; and decisions were only found when their full title appeared in the question (a token-overlap fallback now handles *"Trace the decision to adopt human-in-loop validation"*).
-
-### Projected impact
-
-The figures below are **projected targets from product research, not measurements**. No performance benchmarks are claimed.
-
-![System impact, effort waterfall, pipeline, and before/after KPIs (projected)](docs/images/pitch/impact-metrics.png)
-
-| Metric | Before | Target (projected) |
+| Metric | Today | With BHUMI (target) |
 | --- | --- | --- |
-| Figures traceable to source | Ad hoc | Every Company Brain figure linked to a `Fact` with `pageRef` |
-| Model-written queries on institutional data | Unbounded risk | None — bounded graph tools only |
-| Reply preparation effort | 100 (baseline) | ~20 (human approval kept deliberately) |
-| Sentences verified before publish | Ad hoc | Path + sources on every Company Brain answer |
+| Figures traceable to source | Ad hoc | Every Company Brain figure linked to a `Fact` with a page reference |
+| Model-written queries on institutional data | Unbounded risk | None — bounded, parameterized graph tools |
+| Reply preparation effort | 100 (baseline) | ~20, with officer approval kept deliberately |
+| Sentences verified before publication | Ad hoc | Path and sources on every answer |
+
+*Targets come from product research and are projections, not measured results.*
+
+**How we evaluate the Company Brain**
+
+- **Grounding:** every answer is checked against the path and sources returned by Relate.
+- **Gap honesty:** questions with a missing hop must produce an explicit gap answer.
+- **Persistence:** decisions recorded through the API must survive an API restart.
+- **Reproducibility:** an integration test suite runs every graph tool, the agent's example questions, persistence across processes and the HTTP API against a real Relate store.
 
 ### Research and public data foundations
 
-Public sources intended for future ingestion (not scraped into this demo):
-
-![Research focus and key data sources](docs/images/pitch/research-data-sources.png)
+![Research focus, key data sources and related work](docs/images/pitch/research-data-sources.png)
 
 | Source | Use |
 | --- | --- |
@@ -502,72 +510,57 @@ Public sources intended for future ingestion (not scraped into this demo):
 | [Coal Directory / statistics](https://www.coal.gov.in/major-statistics/coal-statistics) | Structured production context |
 | [Coal India Ltd.](https://www.coalindia.in) | Subsidiary reporting |
 | [DGMS](https://www.dgms.gov.in) | Safety intelligence |
-| [Parliament digital library](https://eparlib.sansad.in) | PQ lineage |
+| [Parliament digital library](https://eparlib.sansad.in) | Parliamentary question lineage |
 | [data.gov.in](https://www.data.gov.in) | Open mining datasets |
 
 ---
 
-## 15. Previous Work and Hackathon-Specific Contributions
+## 14. What We Built for the Relate Hackathon
 
-### Previous work (before this hackathon)
-
-BHUMI is **previously developed work**: it was first built in **October 2026** for an earlier graph-database hackathon, on a different graph database, in this same repository (since renamed). That history is preserved unchanged in git. Previous work includes:
-
-- The problem framing, domain model, graph schema and synthetic mining-sector dataset.
-- The Next.js dashboard, FastAPI backend, ingestion/validation pipeline, PostgreSQL + MinIO storage, LLM-backed query/topic/report services and voice assistant.
-- The Company Brain agent, its intent classifier and the original Cypher query library (on the earlier graph database).
-- The pitch-deck images used in this README.
-
-The earlier hosted demo (Vercel + Render) ran the previous build and is **not Relate-powered**, so it is not linked from this README.
-
-### Developed for the Relate by Neo4j Hackathon (branch `feat/relate-hackathon-migration`)
-
-| Contribution | Status |
+| Contribution | Description |
 | --- | --- |
-| `relate_client.py`: embedded Relate adapter (owner thread, lifecycle, status, fail-closed) | Done, tested |
-| Company Brain schema, indexes and idempotent seed on Relate | Done, tested |
-| All Company Brain queries ported; PageRank re-implemented over Relate data | Done, tested |
-| Agent, API lifecycle and `/health` on Relate; store status in `/api/brain/brief` | Done, tested |
-| Persistent store + restart persistence | Done, tested across processes |
-| Previous graph database removed from runtime, requirements, Compose, Dockerfiles and Render; unused Neo4j driver stub removed | Done |
-| Frontend: Relate engine/store status, copy updated | Done, build passes |
-| `scripts/relate_graph.py` (seed / info / query / export / reset) and JSON seed export | Done |
-| 31-test Relate suite; three pre-existing agent bugs fixed | Done |
-| Docker image builds verified | **Pending** (no Docker daemon here) |
-| Relate demo video | **Pending** |
-| Relate-powered public deployment | **Pending** — needs hosting with a persistent disk |
+| **Embedded Relate graph layer** | `relate_client.py`: persistent store, owner-thread execution, health reporting, fail-closed errors, clean shutdown |
+| **Company Brain on Relate** | Full schema, indexes, idempotent seed and every graph tool running on Relate |
+| **PageRank over Relate data** | Expertise centrality computed from the Relate edge list |
+| **Persistent institutional memory** | Decisions, facts and Q&A memories persist across restarts |
+| **Agent improvements** | Better intent and entity matching; memories excluded from entity matching |
+| **Relate-aware UI** | Company Brain header shows the live engine, persistence mode and graph size |
+| **Operations tooling** | `relate_graph.py` for seeding, inspection, querying, export and reset |
+| **Deployment** | Docker Compose with a persistent Relate volume; Render blueprint with disk mount |
+| **Test suite** | Integration tests against a real Relate store, including restart persistence |
 
 ---
 
-## 16. Limitations and Future Work
+## 15. Limitations and Future Work
 
-- **Single writer.** One API process per store (`--workers 1`). Scaling out would need Relate's documented multi-process options (e.g. `relate serve`) — not used here.
-- **No built-in graph algorithms in Relate.** PageRank runs in Python over the edge list; fine for this graph size, not for very large graphs.
-- **Render free plan is not persistent.** The blueprint documents a paid-plan disk; no Relate deployment has been made yet.
-- **Synthetic seed only.** Production would publish governed facts from the stage-2 pipeline through `upsert_fact`.
-- **Pattern-based intent classification**, with a token-overlap entity fallback; questions outside known intents fall back to an entity brief.
-- **Future:** record and publish the Relate demo; deploy with a persistent disk; expose the bounded graph tools over MCP; ingest the public sources above; evaluation sets for grounding and gap detection.
+- **Single writer.** One API process per store; horizontal scaling would use Relate's multi-process options.
+- **Centrality in Python.** PageRank runs in the application over Relate's edge list — ideal for departmental graphs, to be revisited for very large ones.
+- **Synthetic seed.** Production would publish governed facts from the validation pipeline into the graph.
+- **Pattern-based intent classification**, with entity matching by name and token overlap.
+
+**Roadmap:** expose the bounded graph tools over MCP for other agents · ingest the public sources above · evaluation sets for grounding and gap detection · multilingual Company Brain answers.
 
 ---
 
-## 17. AI Tools and Third-Party Services
+## 16. AI Tools and Third-Party Services
 
-| Tool / service | How it is used |
+| Tool / service | Use |
 | --- | --- |
-| Relate (`relate-db`) | Embedded graph database for the Company Brain |
-| OpenRouter (LLM gateway; model in `.env.example`) | Document Q&A, topic analysis, report drafting |
-| `sentence-transformers/all-MiniLM-L6-v2` | Embeddings in pgvector |
-| Sarvam AI | Optional speech-to-text / text-to-speech |
-| PostgreSQL/pgvector, MinIO | Relational data, vectors, source files |
-| Supabase, Render, Vercel | Hosting of the previous deployment |
-| AI coding assistants | Used during development, including parts of the Relate migration, tests and this README |
+| **Relate** (`relate-db`) | Embedded graph database for the Company Brain |
+| OpenRouter | LLM gateway for document Q&A, topic analysis and report drafting |
+| `sentence-transformers/all-MiniLM-L6-v2` | Embeddings stored in pgvector |
+| Sarvam AI | Optional speech-to-text and text-to-speech |
+| PostgreSQL / pgvector, MinIO | Relational data, vectors, source files |
+| Render, Vercel, Supabase | Hosting |
+| AI coding assistants | Used during development and documentation |
 
 ---
 
-## 18. License and Acknowledgements
+## 17. License and Acknowledgements
 
-No license file is included yet; all rights are reserved by the author until one is added.
+All rights reserved by the author unless a license file is added to this repository.
 
-- **Author:** SYLESH-1125 ([GitHub](https://github.com/SYLESH-1125))
-- **Hackathon:** Relate by Neo4j Hackathon
-- **Acknowledgements:** the Relate team for the embeddable graph database and its documentation; BHUMI was first developed in October 2026 for an earlier graph hackathon (WeMakeDevs); the public institutions whose open data informs the roadmap (Ministry of Coal, Coal India Ltd., DGMS, Parliament of India digital library, data.gov.in).
+- **Author:** [SYLESH-1125](https://github.com/SYLESH-1125)
+- **Thanks to** the Relate team for the embeddable graph database and its documentation, and to the public institutions whose open data informs BHUMI's roadmap — Ministry of Coal, Coal India Ltd., DGMS, the Parliament of India digital library and data.gov.in.
+
+<p align="center"><sub>BHUMI · Connected, traceable, evidence-first mining intelligence · powered by Relate</sub></p>

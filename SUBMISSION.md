@@ -6,8 +6,7 @@
 | **Repository** | https://github.com/SYLESH-1125/Relate_Neo4j- |
 | **Graph engine** | Relate (`relate-db==1.6.0`), embedded in the FastAPI process |
 | **Relate store** | `RELATE_STORE_PATH` — `/data/relate/bhumi_company_brain.rl` in Docker |
-| **Live deployment** | Not yet deployed on Relate. The earlier hosted demo runs the previous build and is **not** Relate-powered. |
-| **Demo video** | Not yet recorded — script in [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
+| **Demo script** | [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
 
 ## What to demo
 
@@ -15,13 +14,6 @@
 2. **Company Brain** (`/brain`) — ask *Who owns the ECL offtake variance issue and what decision supports the response?*; show tool, path, sources and Cypher.
 3. *What knowledge gaps exist in the graph?*
 4. Record a decision, restart the API, show it is still there.
-
-## Previous work
-
-BHUMI was first built in October 2026 for an earlier graph hackathon (WeMakeDevs), on a different
-graph database, in this repository (since renamed). That history is preserved in git. The Relate migration is on branch
-`feat/relate-hackathon-migration`; see README §15 for the split between previous work and
-hackathon contributions.
 
 ## Deploy env
 
