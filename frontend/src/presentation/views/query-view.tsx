@@ -154,6 +154,7 @@ export function QueryView() {
   const { supported: sarvamSupported } = useSarvamVoice();
   const [browserSpeechSupported, setBrowserSpeechSupported] = useState(false);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, set after mount so SSR and hydration match
     setBrowserSpeechSupported("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
   }, []);
   const voiceSupported = sarvamSupported || browserSpeechSupported;

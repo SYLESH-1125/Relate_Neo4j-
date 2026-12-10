@@ -30,6 +30,7 @@ export function SignUpForm({ selectedRole }: { selectedRole?: AppRole }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync the form when the role picked outside it changes
     if (selectedRole) setAppRole(selectedRole);
   }, [selectedRole]);
 

@@ -93,6 +93,7 @@ export function ReportsView() {
 
   useEffect(() => {
     const fromUrl = searchParams.get("templateId");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the ?templateId= deep link once after mount
     if (fromUrl) setTemplateId(fromUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

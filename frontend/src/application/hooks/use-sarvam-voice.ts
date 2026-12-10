@@ -34,6 +34,7 @@ export function useSarvamVoice() {
   const maxDurationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, set after mount so SSR and hydration match
     setSupported("MediaRecorder" in window && !!navigator.mediaDevices);
   }, []);
 

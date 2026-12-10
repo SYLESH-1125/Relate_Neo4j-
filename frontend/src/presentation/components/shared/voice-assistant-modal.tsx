@@ -53,6 +53,7 @@ function VoiceAssistantSession({
   });
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, set after mount so SSR and hydration match
     setVoiceReady(true);
   }, []);
 
