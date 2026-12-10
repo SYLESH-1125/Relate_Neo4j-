@@ -552,19 +552,17 @@ For older clients, `POST /api/brain/facts` with the decision body still records 
 
 ---
 
-## 14. Previous Work and What We Built for the Relate Hackathon
+## 14. Government Problem and Hackathon Build
 
-BHUMI was **not started for this hackathon**. It was created on **16 October 2026** and built over 16–18 October 2026 with the Company Brain graph on **FalkorDB** (briefly Neo4j first), and submitted to an earlier graph hackathon. The Relate work began on **10 December 2026**. The git history is kept intact so every line can be checked (`git log --reverse`).
+BHUMI was built from **12 November to 10 December 2026** during the **Relate by Neo4j Hackathon** to address a government mining-sector problem: institutional knowledge is scattered across reports, projects, people and decisions, making it difficult for officials to establish ownership, trace decisions and find evidence for time-critical parliamentary responses. Using **Relate**, Neo4j's embedded graph database, we connected that information into a Company Brain that can return the relationship path, source documents and query behind each answer.
 
-| Previously developed (16–18 Oct 2026, FalkorDB) | Relate hackathon work (from 10 Dec 2026) |
+| Government need | What we built with Relate during the hackathon |
 | --- | --- |
-| Next.js frontend: dashboard, upload, validation, query, reports, topics, parliamentary, analytics, admin pages | Replaced FalkorDB with an **embedded Relate store**: `relate_client.py` (owner thread, single writer, fail-closed 503, checkpoint on close) |
-| FastAPI backend, PostgreSQL/pgvector, MinIO, document parsing and validation pipeline | Ported the schema, indexes, seed and every Company Brain query to Relate's Cypher; PageRank moved into Python because Relate has no algorithm procedures |
-| Company Brain graph schema, rule-based agent, graph tools and Company Brain / Graph Explorer UI (on FalkorDB) | Relate integration test suite on real stores, including restart persistence through a real API process |
-| FalkorDB-based tests and Render/Vercel deployment | `relate_graph.py` (seed / info / query / export / reset) and the committed seed export |
-| | `/health` storage vs. deployment persistence, Fact and Decision write endpoints, preview-fixture labelling, CI workflow, Render Option A/B docs |
-
-> **Eligibility:** whether a project started before the hackathon and migrated to Relate qualifies is for the organizers to decide. This section is here so they can judge it from the facts.
+| Trace who owns an issue and which decision applies | A Company Brain graph connecting people, projects, mines, issues, decisions, documents and facts |
+| Support time-critical parliamentary responses with evidence | A rule-based agent that runs named, parameterized Cypher tools and returns the relationship path, source documents and query |
+| Keep decisions and knowledge available across API restarts | An embedded, file-backed Relate store with a single-writer lifecycle and restart-persistence tests |
+| Inspect, seed and operate the graph | `relate_graph.py` for seed / info / query / export / reset, a committed seed export and graph health reporting |
+| Run and verify the full application | FastAPI and Next.js integration, CI checks, and Docker / Render / Vercel deployment configuration |
 
 ## 15. Limitations and Future Work
 

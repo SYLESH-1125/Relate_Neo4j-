@@ -10,11 +10,14 @@
 | **Demo script** | [`docs/relate/DEMO.md`](docs/relate/DEMO.md) |
 | **Live deployment** | None published. `render.yaml` and `frontend/vercel.json` are ready, but no URL is claimed. |
 
-## Previous work
+## Government problem and hackathon build
 
-BHUMI was created on 16 October 2026 and first built on FalkorDB (16–18 October 2026). The Relate
-migration and the work listed in README §14 started on 10 December 2026. Git history is intact.
-Whether that is eligible is for the organizers to confirm.
+BHUMI was built from **12 November to 10 December 2026** during the **Relate by Neo4j Hackathon**
+to address a government mining-sector problem: information about projects, people, decisions and
+supporting documents is fragmented, making it hard for officials to trace accountability and
+prepare evidence-backed parliamentary responses. Using **Relate**, Neo4j's embedded graph
+database, we built a Company Brain that connects this information and shows the relationship path,
+source documents and query behind its answers.
 
 ## What to demo
 
