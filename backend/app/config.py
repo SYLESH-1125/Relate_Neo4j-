@@ -10,10 +10,11 @@ class Settings(BaseSettings):
     s3_access_key: str = "bhumi_minio"
     s3_secret_key: str = "bhumi_minio_pw"
     s3_bucket: str = "bhumi-documents"
-    falkordb_host: str = "localhost"
-    falkordb_port: int = 6379
-    falkordb_password: str = ""
-    falkordb_graph: str = "bhumi_company_brain"
+    # Embedded Relate graph store: a single *.rl file, a directory, or ":memory:" (tests only).
+    relate_store_path: str = "data/relate/bhumi_company_brain.rl"
+    # Re-apply the synthetic Company Brain seed on boot. It is idempotent (MERGE on ids), so
+    # decisions, facts and memories written at runtime are kept.
+    relate_seed_on_startup: bool = True
     embeddings_enabled: bool = True
     database_ssl: bool = False
     database_ssl_insecure: bool = False

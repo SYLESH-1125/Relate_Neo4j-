@@ -1,4 +1,5 @@
-// Company Brain queries. FalkorDB is the only store these run against.
+// Company Brain queries (Cypher 25). They run against the embedded Relate store; the runtime
+// copies live in backend/app/infrastructure/graph/company_brain.py.
 // Graph: bhumi_company_brain
 // Synthetic organisation: people, teams, projects, documents, decisions, tickets, chats.
 
@@ -52,18 +53,15 @@ MATCH p = shortestPath((a)-[*..8]-(b))
 RETURN [n IN nodes(p) | coalesce(n.name, n.title, n.id)] AS names,
        [rel IN relationships(p) | type(rel)] AS rels;
 
-// Who is central — PageRank over who-knows-what, with degree as the fallback
-CALL algo.pageRank('Person', 'KNOWS_ABOUT')
-YIELD node, score
-RETURN node.name AS name, node.role AS role, score
-ORDER BY score DESC
-LIMIT 5;
+// Who is central. Relate ships no graph-algorithm procedures (algo.pageRank is
+// ProcedureNotFound), so the app reads this edge list and runs PageRank in Python
+// (company_brain.pagerank), then joins it with each person's degree.
+MATCH (a)-[r]->(b)
+WHERE a.id IS NOT NULL AND b.id IS NOT NULL AND type(r) <> 'ASKED_BY' AND NOT a:Memory
+RETURN a.id AS source, b.id AS target;
 
 MATCH (p:Person)
-OPTIONAL MATCH (p)-[r]-()
-RETURN p.name AS name, p.role AS role, count(r) AS connections
-ORDER BY connections DESC
-LIMIT 5;
+RETURN p.id AS id, p.name AS name, p.role AS role, COUNT { (p)--() } AS connections;
 
 // Memory across sessions
 MATCH (m:Memory)-[:ABOUT]->(n {id: $id})

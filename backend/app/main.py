@@ -12,7 +12,7 @@ from app.api.routes import (
 from app.config import settings
 from app.infrastructure.db.base import SessionLocal
 from app.infrastructure.db.seed import seed
-from app.infrastructure.graph.falkordb_client import close_graph, ping
+from app.infrastructure.graph.relate_client import close_graph, status as graph_status
 from app.infrastructure.graph.publisher import seed_subsidiaries
 from app.infrastructure.db.seed import SUBSIDIARIES
 from app.infrastructure.storage.s3_client import ensure_bucket
@@ -25,10 +25,18 @@ log = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     async with SessionLocal() as db:
         await seed(db)
-    try:
-        await seed_subsidiaries(SUBSIDIARIES)
-    except Exception:
-        log.exception("Company Brain seed failed")
+    if settings.relate_seed_on_startup:
+        try:
+            await seed_subsidiaries(SUBSIDIARIES)
+        except Exception:
+            log.exception("Company Brain seed into Relate failed")
+    store = await graph_status()
+    # uvicorn's logger is the one that reaches the console under `uvicorn app.main:app`
+    logging.getLogger("uvicorn.error").info(
+        "Company Brain graph: Relate %s, %s store at %s — %s nodes, %s relationships",
+        store.get("relate_version"), store.get("layout"), store.get("store_path"),
+        store.get("nodes"), store.get("relationships"),
+    )
 
     try:
         ensure_bucket()
@@ -72,5 +80,10 @@ app.include_router(voice.router)
 
 @app.get("/health")
 async def health():
-    graph_up = await ping()
-    return {"status": "ok" if graph_up else "degraded", "graph": "falkordb" if graph_up else "down"}
+    store = await graph_status()
+    graph_up = bool(store.get("up"))
+    return {
+        "status": "ok" if graph_up else "degraded",
+        "graph": store["engine"] if graph_up else "down",
+        "graph_store": store,
+    }

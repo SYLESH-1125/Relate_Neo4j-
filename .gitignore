@@ -181,3 +181,6 @@ CLAUDE.md
 CLAUDE.local.md
 claude.md
 **/AGENTS.md
+# Embedded Relate graph store (rebuilt from the seed; never commit the binary store)
+*.rl
+backend/data/

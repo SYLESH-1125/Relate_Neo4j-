@@ -45,16 +45,16 @@ async def _search_fields(db: AsyncSession, query_vector: list[float]) -> list[tu
 async def answer_question(
     db: AsyncSession, question: str, actor_id: str = "anonymous", actor_name: str = "Colleague",
 ) -> tuple[str, list[dict]]:
-    """Company-graph questions are answered only from FalkorDB. Document RAG runs when the
+    """Company-graph questions are answered only from the Relate graph. Document RAG runs when the
     question does not name anything in the graph."""
-    from app.infrastructure.graph.falkordb_client import GraphUnavailable
+    from app.infrastructure.graph.relate_client import GraphUnavailable
     from app.services.brain_agent import answer as answer_from_graph
 
     try:
         graph_answer = await answer_from_graph(question, actor_id=actor_id, actor_name=actor_name)
     except GraphUnavailable:
         return (
-            "Company Brain is offline. FalkorDB has to be running before this question can be answered.",
+            "Company Brain is offline. The Relate graph store has to be available before this question can be answered.",
             [],
         )
 

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.api.deps import get_current_user
 from app.domain.models import AskRequest, BrainAnswer, BrainBrief, BrainFactIn
 from app.infrastructure.db.models import User
-from app.infrastructure.graph.falkordb_client import GraphUnavailable
+from app.infrastructure.graph.relate_client import GraphUnavailable
 from app.services.brain_agent import answer, brief
 from app.infrastructure.graph.company_brain import record_decision
 
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/brain", tags=["brain"])
 
 
 def _unavailable() -> HTTPException:
-    return HTTPException(status_code=503, detail="FalkorDB is not reachable. Company Brain cannot answer without the graph.")
+    return HTTPException(status_code=503, detail="The Relate graph store is not available. Company Brain cannot answer without the graph.")
 
 
 @router.get("/brief", response_model=BrainBrief)

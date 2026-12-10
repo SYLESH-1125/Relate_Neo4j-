@@ -3,10 +3,10 @@ import uuid
 from datetime import datetime, timezone
 
 from app.infrastructure.graph import company_brain as brain
-from app.infrastructure.graph.falkordb_client import GraphUnavailable
+from app.infrastructure.graph.relate_client import ENGINE, GraphUnavailable, status as store_status
 
 _INTENTS = [
-    ("gaps", re.compile(r"\b(knowledge gap|missing evidence|no owner|without supporting|gaps in)\b", re.I)),
+    ("gaps", re.compile(r"\b(knowledge gaps?|missing evidence|no owner|without supporting|gaps in)\b", re.I)),
     ("aliases", re.compile(r"\b(alias|aliases|duplicate entit|entity resolution|same name)\b", re.I)),
     ("related", re.compile(r"\b(related project|similar project|connected project|other project)\b", re.I)),
     ("evidence", re.compile(r"\b(evidence|what supports|prove|provenance|source facts)\b", re.I)),
@@ -27,9 +27,36 @@ def classify(question: str) -> str | None:
     return None
 
 
+_STOPWORDS = {
+    "the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are", "was", "what", "who",
+    "which", "why", "how", "does", "did", "do", "if", "with", "from", "by", "this", "that", "before",
+    "after", "only", "be", "it", "as", "at", "into", "trace", "decision", "issue", "project",
+}
+
+
+def _tokens(text: str) -> set[str]:
+    return {tok for tok in re.findall(r"[a-z0-9][a-z0-9-]*", text.lower()) if tok not in _STOPWORDS and len(tok) > 2}
+
+
+def _fuzzy_hits(question: str, catalog: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Fallback when no full name appears in the question: a node whose name shares at least
+    two significant words with it, covering at least half of the name's words."""
+    asked = _tokens(question)
+    scored: list[tuple[float, int, dict[str, str]]] = []
+    for item in catalog:
+        name_tokens = _tokens(item["name"])
+        shared = name_tokens & asked
+        if len(shared) >= 2 and len(shared) / len(name_tokens) >= 0.5:
+            scored.append((len(shared) / len(name_tokens), len(shared), item))
+    scored.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+    return [item for _, _, item in scored[:1]]
+
+
 def match_entities(question: str, catalog: list[dict[str, str]]) -> list[dict[str, str]]:
     folded = question.lower()
     hits = [item for item in catalog if len(item["name"]) >= 3 and item["name"].lower() in folded]
+    if not hits:
+        return _fuzzy_hits(question, catalog)
     hits.sort(key=lambda item: len(item["name"]), reverse=True)
     chosen: list[dict[str, str]] = []
     for hit in hits:
@@ -501,21 +528,15 @@ async def brief() -> dict:
         kind = brain.label_of(row.get("kind"))
         total = row.get("total") or 0
         counts[kind] = counts.get(kind, 0) + int(total)
-    try:
-        people = await brain.run(brain.PAGE_RANK)
-        central = [
-            {"name": row.get("name"), "role": row.get("role") or "", "connections": int(float(row.get("score") or 0))}
-            for row in people if row.get("name")
-        ]
-    except Exception:
-        people = await brain.run(brain.CENTRALITY)
-        central = [
-            {"name": row.get("name"), "role": row.get("role") or "", "connections": int(row.get("connections") or 0)}
-            for row in people if row.get("name")
-        ]
+    central = [
+        {"name": row["name"], "role": row["role"], "connections": row["connections"]}
+        for row in await brain.central_people()
+    ]
     decisions = await brain.run(brain.RECENT_DECISIONS)
+    store = await store_status()
     return {
-        "graph": "falkordb",
+        "graph": ENGINE,
+        "store": {key: store.get(key) for key in ("engine", "persistent", "layout", "nodes", "relationships", "relate_version")},
         "counts": counts,
         "central_people": central,
         "recent_decisions": [

@@ -496,8 +496,18 @@ class BrainDecision(CamelModel):
     summary: str
 
 
+class BrainGraphStore(CamelModel):
+    engine: str
+    persistent: bool
+    layout: str
+    nodes: int | None = None
+    relationships: int | None = None
+    relate_version: str | None = None
+
+
 class BrainBrief(CamelModel):
     graph: str
+    store: BrainGraphStore | None = None
     counts: dict[str, int]
     central_people: list[BrainPerson]
     recent_decisions: list[BrainDecision]

@@ -1,13 +1,13 @@
 """Company Brain graph: people, teams, projects, documents, decisions, tickets, chats.
 
-Every read and write the agent depends on goes through FalkorDB. The synthetic
-organisation below is fictional and safe to publish.
+Every read and write the agent depends on goes through the embedded Relate store
+(relate_client). The synthetic organisation below is fictional and safe to publish.
 """
 
 import logging
 from typing import Any
 
-from app.infrastructure.graph.falkordb_client import run
+from app.infrastructure.graph.relate_client import run
 
 log = logging.getLogger(__name__)
 
@@ -91,9 +91,11 @@ RETURN [n IN nodes(p) | coalesce(n.name, n.title, n.id)] AS names,
        [rel IN relationships(p) | type(rel)] AS rels
 """
 
+# Memory nodes are past Q&A, not company entities: matching them would let an old question
+# hijack the next one.
 CATALOG = """
 MATCH (n)
-WHERE n.name IS NOT NULL OR n.title IS NOT NULL
+WHERE (n.name IS NOT NULL OR n.title IS NOT NULL) AND NOT n:Memory
 RETURN n.id AS id, coalesce(n.name, n.title) AS name, labels(n) AS kind
 """
 
@@ -110,12 +112,17 @@ ORDER BY connections DESC
 LIMIT 5
 """
 
-PAGE_RANK = """
-CALL algo.pageRank('Person', 'KNOWS_ABOUT')
-YIELD node, score
-RETURN node.name AS name, node.role AS role, score
-ORDER BY score DESC
-LIMIT 5
+# Relate has no graph-algorithm procedures (FalkorDB's algo.pageRank is ProcedureNotFound), so
+# PageRank is computed in Python over the edge list this query reads from Relate.
+EXPERTISE_EDGES = """
+MATCH (a)-[r]->(b)
+WHERE a.id IS NOT NULL AND b.id IS NOT NULL AND type(r) <> 'ASKED_BY' AND NOT a:Memory
+RETURN a.id AS source, b.id AS target
+"""
+
+PEOPLE = """
+MATCH (p:Person)
+RETURN p.id AS id, p.name AS name, p.role AS role, COUNT { (p)--() } AS connections
 """
 
 RECENT_DECISIONS = """
@@ -296,6 +303,9 @@ async def catalog() -> list[dict[str, str]]:
 
 
 async def seed_company_brain(subsidiary_codes: list[str]) -> None:
+    """Idempotent: every statement MERGEs on a stable id, so re-running never duplicates."""
+    for statement in _INDEXES:
+        await run(statement)
     for code in subsidiary_codes:
         await run(
             """
@@ -306,11 +316,53 @@ async def seed_company_brain(subsidiary_codes: list[str]) -> None:
         )
     for statement in _SEED:
         await run(statement)
-    for statement in _INDEXES:
-        try:
-            await run(statement)
-        except Exception:
-            log.info("index skipped: %s", statement.split("\n", 1)[0])
+
+
+def pagerank(edges: list[tuple[str, str]], damping: float = 0.85, iterations: int = 50) -> dict[str, float]:
+    """Plain power-iteration PageRank over an undirected edge list (dangling mass spread evenly)."""
+    neighbours: dict[str, set[str]] = {}
+    for a, b in edges:
+        if a == b:
+            continue
+        neighbours.setdefault(a, set()).add(b)
+        neighbours.setdefault(b, set()).add(a)
+    nodes = list(neighbours)
+    if not nodes:
+        return {}
+    size = len(nodes)
+    rank = {node: 1.0 / size for node in nodes}
+    for _ in range(iterations):
+        nxt = {node: (1.0 - damping) / size for node in nodes}
+        for node in nodes:
+            out = neighbours[node]
+            share = damping * rank[node] / len(out)
+            for other in out:
+                nxt[other] += share
+        rank = nxt
+    return rank
+
+
+async def central_people(limit: int = 5) -> list[dict[str, Any]]:
+    """People ranked by PageRank over the company graph, with their degree as `connections`."""
+    edges = [(str(r["source"]), str(r["target"])) for r in await run(EXPERTISE_EDGES)]
+    scores = pagerank(edges)
+    people = await run(PEOPLE)
+    ranked = sorted(
+        (
+            {
+                "id": row.get("id"),
+                "name": row.get("name"),
+                "role": row.get("role") or "",
+                "connections": int(row.get("connections") or 0),
+                "score": round(scores.get(str(row.get("id")), 0.0), 4),
+            }
+            for row in people
+            if row.get("name")
+        ),
+        key=lambda item: (item["score"], item["connections"]),
+        reverse=True,
+    )
+    return ranked[:limit]
 
 
 async def publish_document(document_id: str, name: str, kind: str, subsidiary_code: str, mine_name: str | None) -> None:
@@ -459,12 +511,13 @@ def _slug(value: str) -> str:
     return "-".join(part for part in cleaned.split("-") if part)[:48] or "node"
 
 
+_INDEXED_LABELS = [
+    "Organization", "Subsidiary", "Person", "Team", "Project", "Mine", "Document",
+    "Decision", "Fact", "Topic", "Issue", "Ticket", "Chat", "Memory",
+]
 _INDEXES = [
-    "CREATE INDEX FOR (p:Person) ON (p.id)",
-    "CREATE INDEX FOR (t:Team) ON (t.id)",
-    "CREATE INDEX FOR (p:Project) ON (p.id)",
-    "CREATE INDEX FOR (d:Document) ON (d.id)",
-    "CREATE INDEX FOR (d:Decision) ON (d.id)",
+    f"CREATE INDEX {label.lower()}_id IF NOT EXISTS FOR (n:{label}) ON (n.id)"
+    for label in _INDEXED_LABELS
 ]
 
 # Fictional ministry organisation. Names are not real officials.
